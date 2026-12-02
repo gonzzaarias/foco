@@ -1574,3 +1574,6 @@ body {
     .brand-tagline { display: none; }
     .hero-copy h1 { font-size: 2.45rem; }
 }
+
+
+[data-pwa-install][hidden] { display: none !important; }
