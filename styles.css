@@ -1656,8 +1656,8 @@ body {
         align-items: start;
     }
     .mobile-brand-visual {
-        width: 8.1rem;
-        height: 12.7rem;
+        width: 8rem;
+        height: 17rem;
         margin: 1.15rem auto 1.25rem;
         padding: 0.48rem 0.42rem;
         border: 1.5px solid color-mix(in srgb, var(--ink) 72%, transparent);
@@ -1772,7 +1772,7 @@ body {
 }
 @media (max-width: 360px) {
     .mobile-brand-visual {
-        width: 7.6rem;
-        height: 11.9rem;
+        width: 7.25rem;
+        height: 15.4rem;
     }
 }
