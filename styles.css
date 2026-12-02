@@ -1475,3 +1475,102 @@ body {
         display: none;
     }
 }
+
+
+/* Portada prioriza la instalación en pantallas de celular, incluso a 410 × 915. */
+.brand-tagline {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.5rem;
+    padding-left: 0.7rem;
+    border-left: 1px solid var(--border);
+    color: var(--ink-soft);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+}
+
+.nav-mobile-install { display: none; }
+.nav-cta:focus-visible,
+.button:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+    .wrap { width: calc(100% - 2rem); }
+    .topbar-inner { height: 4.25rem; gap: 0.5rem; }
+    .brand { gap: 0.45rem; }
+    .brand-squircle { width: 30px; height: 30px; }
+    .brand-tagline { font-size: 0.67rem; padding-left: 0.5rem; }
+    .nav-desktop-download { display: none; }
+    .nav-mobile-install {
+        display: inline-flex;
+        border: 0;
+        font: inherit;
+        font-size: 0.78rem;
+        padding: 0.58rem 0.82rem;
+        cursor: pointer;
+    }
+    .hero {
+        min-height: calc(100svh - 4.25rem);
+        padding-top: clamp(2.4rem, 8svh, 4.6rem);
+        padding-bottom: 2.75rem;
+        gap: 0;
+        align-items: center;
+    }
+    .hero-copy { width: 100%; }
+    .hero-availability {
+        margin-bottom: 1rem;
+        font-size: 0.74rem;
+        letter-spacing: 0.04em;
+    }
+    .hero-copy h1 {
+        max-width: 11ch;
+        margin-bottom: 1rem;
+        font-size: clamp(2.55rem, 10.2vw, 3.1rem);
+        line-height: 1.02;
+        letter-spacing: -0.055em;
+    }
+    .hero-lead {
+        max-width: 34ch;
+        margin-bottom: 1.45rem;
+        font-size: 0.98rem;
+        line-height: 1.55;
+    }
+    .hero-actions {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 0.65rem;
+        margin-bottom: 0;
+    }
+    .hero-actions > a { display: none; }
+    .pwa-install-cta {
+        width: 100%;
+        min-height: 3.4rem;
+        justify-content: space-between;
+        padding-inline: 1.2rem;
+        font-size: 0.96rem;
+    }
+    .hero-chips,
+    .hero-note,
+    .hero-art { display: none; }
+    .principles { padding-block: 2.5rem; gap: 1.1rem; }
+    .principles h3 { margin-bottom: 0.3rem; font-size: 1.08rem; }
+    .principles p { font-size: 0.88rem; }
+    .modes-section { padding-block: 2.8rem; }
+    .section-heading h2 { font-size: clamp(2rem, 8vw, 2.4rem); }
+    .mode-card { padding: 1.25rem; }
+    .privacy { padding-block: 2.8rem; gap: 0.6rem; }
+    .privacy-art { height: 180px; }
+    .privacy-copy h2 { font-size: clamp(1.9rem, 8vw, 2.3rem); }
+    .closing { padding: 2.6rem 1rem; border-radius: 1.4rem; }
+    .closing h2 { font-size: clamp(1.9rem, 8vw, 2.3rem); }
+    .footer { padding-block: 1.7rem 2rem; gap: 0.9rem; }
+}
+
+@media (max-width: 360px) {
+    .brand-tagline { display: none; }
+    .hero-copy h1 { font-size: 2.45rem; }
+}
