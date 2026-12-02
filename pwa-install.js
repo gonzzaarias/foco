@@ -53,34 +53,38 @@
     if (typeof dialog.showModal === "function") dialog.showModal();
   };
 
-  const installButton = document.querySelector("[data-pwa-install]");
-  if (installButton && !standalone()) {
-    installButton.hidden = false;
-    installButton.addEventListener("click", async () => {
-      if (!installPrompt) {
-        showGuide();
-        return;
-      }
-      installPrompt.prompt();
-      const result = await installPrompt.userChoice;
-      installPrompt = null;
-      if (result?.outcome === "accepted") installButton.hidden = true;
+  const installButtons = [...document.querySelectorAll("[data-pwa-install]")];
+  const setInstallButtonsVisible = (visible) => {
+    installButtons.forEach((button) => { button.hidden = !visible; });
+  };
+
+  if (!standalone()) {
+    setInstallButtonsVisible(true);
+    installButtons.forEach((button) => {
+      button.addEventListener("click", async () => {
+        if (!installPrompt) {
+          showGuide();
+          return;
+        }
+        installPrompt.prompt();
+        const result = await installPrompt.userChoice;
+        installPrompt = null;
+        if (result?.outcome === "accepted") setInstallButtonsVisible(false);
+      });
     });
-  } else if (installButton) {
-    installButton.hidden = true;
+  } else {
+    setInstallButtonsVisible(false);
   }
 
   window.addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();
     installPrompt = event;
-    const button = document.querySelector("[data-pwa-install]");
-    if (button && !standalone()) button.hidden = false;
+    if (!standalone()) setInstallButtonsVisible(true);
   });
 
   window.addEventListener("appinstalled", () => {
     installPrompt = null;
-    const button = document.querySelector("[data-pwa-install]");
-    if (button) button.hidden = true;
+    setInstallButtonsVisible(false);
   });
 
   if ("serviceWorker" in navigator && window.location.protocol === "https:") {
