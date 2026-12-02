@@ -4,9 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tramo. — Un tramo a la vez. En tu propio tramo.</title>
-    <meta name="description" content="Tramo. es un espacio simple y sin conexión para ordenar tus tareas, proyectos e ideas en Windows, a tu propio ritmo.">
+    <meta name="description" content="Tramo está disponible para celular y computadora. Ordená tus tareas, proyectos e ideas a tu propio ritmo.">
     <meta name="robots" content="index, follow, max-image-preview:large">
     <meta name="theme-color" content="#F6F5F0">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <link rel="manifest" href="/manifest.webmanifest">
     <meta name="google-site-verification" content="VBXcMkCTvqLtKyFqrQMVibRTu6JhO8ITBSPxmpBXI7c">
 
     <!-- Señal principal de nombre de sitio para Google Search -->
@@ -14,7 +18,7 @@
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://usatramo.pages.dev/">
     <meta property="og:title" content="Tramo. — Un tramo a la vez. En tu propio tramo.">
-    <meta property="og:description" content="Ordená tus tareas, carpetas e ideas en un espacio tranquilo para Windows. Funciona sin conexión y sin cuenta.">
+    <meta property="og:description" content="Instalá Tramo en tu celular o computadora y organizá tus tareas con calma, incluso sin conexión.">
     <meta property="og:image" content="https://usatramo.pages.dev/og-tramo.png">
     <link rel="canonical" href="https://usatramo.pages.dev/">
 
@@ -39,6 +43,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="/pwa-install.css">
 </head>
 <body data-theme="natural">
     <a class="skip-link" href="#inicio">Saltar al contenido</a>
@@ -56,7 +61,7 @@
                         <rect x="41" y="39" width="13" height="13" rx="3.5" fill="currentColor"/>
                     </svg>
                 </span>
-                <span class="tramo-wordmark" style="font-size: 1.35rem;">Tramo<span class="tramo-dot"></span></span>
+                <span class="tramo-wordmark" style="font-size: 1.35rem;">Tramo<span class="tramo-dot"></span></span><span class="brand-tagline">Un tramo a la vez</span>
             </a>
 
             <nav class="topbar-nav" aria-label="Navegación principal">
@@ -75,7 +80,8 @@
                     <button type="button" class="theme-pill" data-theme-btn="ocean" onclick="setTheme('ocean')">Océano</button>
                 </div>
 
-                <a class="nav-cta" href="./descargar/">Descargar <span aria-hidden="true">↓</span></a>
+                <a class="nav-cta nav-desktop-download" href="./descargar/">Descargar <span aria-hidden="true">↓</span></a>
+                <button class="nav-cta nav-mobile-install" type="button" data-pwa-install>Instalar <span aria-hidden="true">↓</span></button>
             </div>
         </div>
     </header>
@@ -86,13 +92,29 @@
              ====================================================================== -->
         <section class="hero wrap">
             <div class="hero-copy" data-reveal="left">
-                <p class="eyebrow"><span class="live-dot"></span> Un espacio para avanzar a tu manera</p>
-                <h1>Un tramo a la vez.<br><span>En tu propio tramo.</span></h1>
-                <p class="hero-lead">Tus tareas, proyectos e ideas en un lugar tranquilo. Tramo. te ayuda a ordenar lo que importa y seguir a tu propio ritmo.</p>
+                <p class="eyebrow hero-availability"><span class="live-dot"></span> Ya disponible para celular</p>
+                <h1>Tramo.<br><span>Un tramo a la vez.</span></h1>
+                <p class="hero-lead">Instalá Tramo en tu celular y llevá tus tareas y proyectos con vos. Sin cuenta y con acceso sin conexión.</p>
+                <div class="mobile-brand-visual" aria-hidden="true">
+                    <div class="mobile-phone-speaker"></div>
+                    <div class="mobile-phone-screen">
+                        <div class="mobile-create-top">
+                            <span class="mobile-create-mark">T</span>
+                            <b>Tramo</b>
+                            <small>+ Crear</small>
+                        </div>
+                        <div class="mobile-create-copy">¿Qué querés hacer?</div>
+                        <div class="mobile-create-input">Escribí una nueva tarea…</div>
+                        <div class="mobile-create-options"><span>Hoy</span><span>En carpeta</span></div>
+                        <div class="mobile-create-submit"><span>Se guarda en este equipo</span><b>→</b></div>
+                    </div>
+                    <div class="mobile-phone-home"></div>
+                </div>
 
                 <div class="hero-actions">
                     <a class="button button-primary" href="./descargar/">Descargar para Windows <span aria-hidden="true">↓</span></a>
                     <a class="text-link" href="./web/">Abrir Tramo Web <span aria-hidden="true">↗</span></a>
+                    <button class="button button-primary pwa-install-cta" type="button" data-pwa-install>Instalar en el celular <span aria-hidden="true">↓</span></button>
                 </div>
 
                 <ul class="hero-chips" aria-label="Lo esencial de Tramo.">
@@ -550,5 +572,6 @@
             }
         })();
     </script>
+    <script src="/pwa-install.js" defer></script>
 </body>
 </html>
