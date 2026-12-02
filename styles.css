@@ -1577,3 +1577,59 @@ body {
 
 
 [data-pwa-install][hidden] { display: none !important; }
+
+
+/* En celular, Tramo se presenta como una app: marca compacta y sin secciones largas. */
+.mobile-brand-visual { display: none; }
+
+@media (max-width: 640px) {
+    .mobile-brand-visual {
+        width: 4.8rem;
+        height: 7.1rem;
+        margin: 1.25rem auto 1.45rem;
+        padding: 0.48rem 0.42rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        border: 1.5px solid color-mix(in srgb, var(--ink) 72%, transparent);
+        border-radius: 1.2rem;
+        background: var(--surface);
+        box-shadow: 0 10px 24px color-mix(in srgb, var(--ink) 10%, transparent);
+    }
+    .mobile-phone-speaker {
+        width: 1rem;
+        height: 0.17rem;
+        border-radius: 999px;
+        background: var(--border-strong);
+    }
+    .mobile-phone-screen {
+        flex: 1;
+        width: 100%;
+        display: grid;
+        place-items: center;
+    }
+    .mobile-brand-squircle {
+        width: 2.55rem;
+        height: 2.55rem;
+        display: grid;
+        place-items: center;
+        border-radius: 0.8rem;
+        background: var(--ink);
+        color: var(--bg-page);
+    }
+    .mobile-brand-squircle svg { width: 1.55rem; height: 1.55rem; }
+    .mobile-phone-home {
+        width: 0.95rem;
+        height: 0.16rem;
+        border-radius: 999px;
+        background: var(--border-strong);
+    }
+
+    .principles,
+    .modes-section,
+    .privacy,
+    .closing { display: none; }
+    .hero { padding-bottom: 1.5rem; }
+    .footer { margin-top: 0; }
+}
