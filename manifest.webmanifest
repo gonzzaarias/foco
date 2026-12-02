@@ -1,0 +1,29 @@
+{
+  "id": "/web/",
+  "name": "Tramo",
+  "short_name": "Tramo",
+  "description": "Tareas y proyectos, a tu ritmo.",
+  "start_url": "/web/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F6F5F0",
+  "theme_color": "#2D4F3E",
+  "categories": [
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "/pwa-icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
