@@ -78,6 +78,7 @@ test('mobile Today shows a single empty state and hides the back arrow at the ro
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
   const app = render(<App />);
   expect(app.container.querySelector('.current-leg-empty')).toBeInTheDocument();
+  expect(app.container.querySelector('.mobile-welcome-title')).toHaveTextContent('Tu día,en orden.');
   expect(within(app.container.querySelector('.today-workspace')).getAllByText('Todo despejado por acá.')).toHaveLength(1);
   expect(app.container.querySelector('.next-legs')).toBeNull();
   expect(app.container.querySelector('.mobile-appbar [aria-label="Atrás"]')).toBeNull();
@@ -109,7 +110,7 @@ test.each([1, 2, 5])('mobile Today keeps %i tasks in order in dark mode', count 
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalWidth });
 });
 
-test('mobile quick add reveals options on focus and a future date switches to Próximo', async () => {
+test('mobile quick add keeps date hidden until requested and a future date switches to Próximo', async () => {
   const originalWidth = window.innerWidth;
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
   const app = render(<App />);
@@ -117,6 +118,9 @@ test('mobile quick add reveals options on focus and a future date switches to Pr
   const input = screen.getByRole('textbox', { name: 'Nueva tarea' });
   expect(composer).not.toHaveClass('is-expanded');
   fireEvent.focus(input);
+  expect(composer).not.toHaveClass('is-expanded');
+  expect(screen.getByRole('button', { name: 'Mostrar opciones de tarea' })).toHaveAttribute('aria-expanded', 'false');
+  fireEvent.click(screen.getByRole('button', { name: 'Mostrar opciones de tarea' }));
   expect(composer).toHaveClass('is-expanded');
   fireEvent.change(screen.getByLabelText('Fecha de la tarea'), { target: { value: '2099-12-31' } });
   expect(within(app.container.querySelector('.today-create-options')).getByRole('button', { name: 'Próximo' })).toHaveAttribute('aria-pressed', 'true');
@@ -124,6 +128,7 @@ test('mobile quick add reveals options on focus and a future date switches to Pr
   fireEvent.click(screen.getByRole('button', { name: 'Sumar tarea' }));
   await waitFor(() => expect(app.container.querySelector('.app')).toHaveAttribute('data-view', 'next'));
   expect(screen.getByText('Preparar el examen')).toBeInTheDocument();
+  expect(screen.getByRole('textbox', { name: 'Nueva tarea' })).toBeInTheDocument();
   await waitFor(() => expect(window.nexo.saveWorkspace).toHaveBeenLastCalledWith(expect.objectContaining({ tasks: [expect.objectContaining({ title: 'Preparar el examen', date: '2099-12-31' })] })));
   app.unmount();
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalWidth });

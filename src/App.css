@@ -2197,6 +2197,7 @@ kbd {
 }
 
 @media (max-width: 700px) {
+  .app[data-view="next"] .next-create-composer { display: block; }
   .learning-progress-heading {
     align-items: flex-start;
     flex-direction: column;
@@ -4449,4 +4450,67 @@ header h1 { font-size: 38px; font-weight: 800; letter-spacing: -.03em; line-heig
 
 @media (max-width: 700px) {
   .app .zoom-preference { display: none !important; }
+}
+
+/* Pulido del boceto móvil: bienvenida, creación accesible y navegación compacta. */
+.mobile-welcome-title { display: none; }
+.today-options-trigger { display: none; }
+.create-date-picker { display: none; align-items: center; gap: 8px; width: max-content; min-height: 40px; margin-top: 12px; padding: 0 11px; border: 1px solid var(--ui-border); border-radius: 13px; background: var(--ui-surface); color: var(--ui-muted); font-size: 12px; }
+.create-date-picker input { min-height: 34px; border: 0; background: transparent; color: var(--ui-text); font: inherit; }
+@media (max-width: 700px) {
+  .app > .main > .topline { background: var(--ui-bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .app[data-view="today"] > .main > header { display: block; margin: 8px 0 17px; }
+  .app[data-view="today"] > .main > header .header-row { display: block; }
+  .app[data-view="today"] > .main > header .date { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 11px; text-transform: capitalize; }
+  .app[data-view="today"] .today-slogan-inline { color: var(--ui-muted); font-size: 9px; }
+  .app[data-view="today"] .mobile-welcome-title { display: inline; }
+  .app[data-view="today"] .desktop-page-title { display: none; }
+  .app[data-view="today"] > .main > header h1 { margin: 0 0 5px; font-size: clamp(34px, 9vw, 42px); line-height: 1.02; }
+  .app[data-view="today"] > .main > header p { margin: 0; color: var(--ui-muted); font-size: 14px; }
+  .app[data-view="today"] .today-header-tools { display: none; }
+  .app[data-view="today"] .today-composer-row,
+  .app[data-view="next"] .today-composer-row { margin: 0 0 13px; }
+  .app[data-view="next"] .today-create-content { width: 100%; }
+  .app[data-view="next"] .today-create-content .create-artwork { margin: 0; }
+  .app[data-view="next"] .today-inputbar { min-height: 54px; flex-wrap: nowrap; gap: 9px; padding: 5px 6px 5px 14px; border: 1px solid var(--ui-border); border-radius: 17px; background: var(--ui-surface); box-shadow: 0 5px 14px rgba(35, 48, 39, .035); }
+  .app[data-view="next"] .today-inputbar > input { flex: 1 1 auto; min-width: 0; height: 42px; font-size: 14px; }
+  .app[data-view="next"] .today-inputbar .create-submit { flex: 0 0 40px; width: 40px; height: 40px; margin: 0; border-radius: 50%; }
+  .app[data-view="next"] .today-create-options { display: none; }
+  .app[data-view="next"] .today-create-content.is-expanded .today-create-options { display: flex; margin: 8px 0 0 31px; }
+  .app[data-view="today"] .today-inputbar .today-options-trigger,
+  .app[data-view="next"] .today-inputbar .today-options-trigger { display: grid; width: 36px; height: 36px; flex: 0 0 36px; place-items: center; padding: 0; border: 1px solid var(--ui-border); border-radius: 50%; background: var(--ui-panel); color: var(--ui-muted); }
+  .app[data-view="today"] .today-create-content:not(.is-expanded) .today-date-picker,
+  .app[data-view="today"] .today-create-content:not(.is-expanded) .today-create-options,
+  .app[data-view="next"] .today-create-content:not(.is-expanded) .today-date-picker,
+  .app[data-view="next"] .today-create-content:not(.is-expanded) .today-create-options { display: none !important; }
+  .app[data-view="today"] .today-create-content.is-expanded .today-date-picker,
+  .app[data-view="next"] .today-create-content.is-expanded .today-date-picker { display: inline-flex; }
+  .app[data-view="today"] .today-create-content.is-expanded .today-inputbar,
+  .app[data-view="next"] .today-create-content.is-expanded .today-inputbar { display: grid; grid-template-columns: 22px minmax(0,1fr) 36px 40px; grid-template-rows: 40px 36px; gap: 6px 6px; padding: 7px 7px 8px 13px; }
+  .app[data-view="today"] .today-create-content.is-expanded .today-inputbar > svg,
+  .app[data-view="next"] .today-create-content.is-expanded .today-inputbar > svg { grid-column: 1; grid-row: 1; align-self: center; }
+  .app[data-view="today"] .today-create-content.is-expanded .today-inputbar > input,
+  .app[data-view="next"] .today-create-content.is-expanded .today-inputbar > input { grid-column: 2; grid-row: 1; width: 100%; min-width: 0; }
+  .app[data-view="today"] .today-create-content.is-expanded .today-inputbar .today-date-picker,
+  .app[data-view="next"] .today-create-content.is-expanded .today-inputbar .today-date-picker { grid-column: 2 / 4; grid-row: 2; justify-self: start; min-height: 34px; margin: 0; }
+  .app[data-view="today"] .today-create-content.is-expanded .today-inputbar .today-date-picker input,
+  .app[data-view="next"] .today-create-content.is-expanded .today-inputbar .today-date-picker input { width: 112px; }
+  .app[data-view="today"] .today-create-content.is-expanded .today-inputbar .today-options-trigger,
+  .app[data-view="next"] .today-create-content.is-expanded .today-inputbar .today-options-trigger { grid-column: 3; grid-row: 1; }
+  .app[data-view="today"] .today-create-content.is-expanded .today-inputbar .create-submit,
+  .app[data-view="next"] .today-create-content.is-expanded .today-inputbar .create-submit { grid-column: 4; grid-row: 1; align-self: center; }
+  .app[data-view="today"] .today-create-content.is-expanded .today-create-options { display: flex; margin: 8px 0 0 31px; }
+  .app[data-view="today"] .today-inputbar .today-date-picker input::-webkit-calendar-picker-indicator,
+  .app[data-view="next"] .today-inputbar .today-date-picker input::-webkit-calendar-picker-indicator { opacity: 0; }
+  .app[data-view="create"] .create-date-picker { display: flex; width: 100%; justify-content: space-between; margin-top: 12px; }
+  .app[data-view="create"] .create-date-picker input { width: 145px; }
+  .app[data-view="create"] .create-inputbar .create-submit { min-width: 40px; min-height: 40px; padding-inline: 11px; }
+  .app[data-view="create"] .mobile-create-submit-label { font-size: 11px; }
+  .mobile-nav-item { gap: 0; }
+  .mobile-nav-label { margin-top: 1px; }
+  .mobile-nav-create.active { width: auto; min-width: 48px; height: auto; min-height: 48px; flex-direction: column; gap: 0; padding: 3px 7px; border-radius: 24px; }
+  .mobile-nav-create.active .mobile-nav-label { color: #14221a; }
+}
+@media (min-width: 701px) {
+  .app[data-view="next"] .next-create-composer { display: none; }
 }
