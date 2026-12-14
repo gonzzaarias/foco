@@ -4548,3 +4548,60 @@ header h1 { font-size: 38px; font-weight: 800; letter-spacing: -.03em; line-heig
   .mobile-nav-create.active { width:max-content; flex-direction:row; gap:5px; padding:0 10px; border-radius:999px; }
   .mobile-nav-create.active .mobile-nav-label { color:#14221a; }
 }
+
+/* ==========================================================================
+   Móvil · Hoy y barra inferior, según el boceto (tarjetas blancas, tabs de 3, campo con botón sólido)
+   ========================================================================== */
+.mobile-appbar-spacer, .mobile-current-hint, .mobile-leg-extra { display: none; }
+@media (max-width: 700px) {
+  .mobile-appbar-spacer { display: block; width: 40px; height: 40px; }
+  .app > .main > .topline { border-bottom-color: transparent; }
+  .mobile-wordmark { font-size: 22px; font-weight: 800; letter-spacing: -.045em; }
+
+  .mobile-day-switch { grid-template-columns: repeat(3, 1fr); border: 0; background: color-mix(in srgb, var(--ui-text) 7%, transparent); }
+  .mobile-day-switch button { font-size: 13px; font-weight: 700; }
+  .mobile-day-switch button.active { background: var(--ui-solid, #fff); color: var(--ui-text); box-shadow: 0 2px 8px rgba(23, 28, 25, .08); }
+
+  .app[data-view="today"] .today-inputbar { min-height: 60px; padding: 6px 8px 6px 16px; border-radius: 20px; background: var(--ui-solid, #fff); box-shadow: 0 6px 20px rgba(23, 28, 25, .05); }
+  .app[data-view="today"] .today-inputbar > input { font-size: 15px; }
+  .app[data-view="today"] .today-inputbar .create-submit { flex-basis: 46px; width: 46px; height: 46px; border-radius: 15px; background: var(--ui-accent); color: var(--ui-on-accent); opacity: 1; }
+  .app[data-view="today"] .today-inputbar .create-submit:disabled { opacity: .72; }
+
+  .app[data-view="today"] .current-leg .task { grid-template-columns: 30px minmax(0, 1fr) 30px; padding: 20px 18px 18px; border-radius: 26px; background: var(--ui-solid, #fff); box-shadow: 0 12px 32px rgba(23, 28, 25, .07); }
+  .app[data-view="today"] .current-leg .task > input[type="checkbox"] { width: 26px; height: 26px; border-radius: 9px; }
+  .app[data-view="today"] .current-leg .task-title { font-size: 22px; font-weight: 800; letter-spacing: -.04em; }
+  .app[data-view="today"] .current-leg .task-copy small { gap: 8px; margin-top: 12px; }
+  .app[data-view="today"] .current-leg .task-copy small .task-category-dot,
+  .app[data-view="today"] .current-leg .task-copy small .separator { display: none; }
+  .app[data-view="today"] .current-leg .task-copy small .task-project-name { padding: 4px 11px; border-radius: 999px; background: color-mix(in srgb, var(--ui-text) 7%, transparent); color: var(--ui-text); font-weight: 600; }
+  .app[data-view="today"] .current-leg .mobile-current-status { background: color-mix(in srgb, #688B73 20%, transparent); color: var(--ui-accent); font-weight: 700; }
+  .app[data-view="today"] .current-leg .mobile-leg-extra { display: block; grid-column: 1 / -1; }
+  .mobile-current-hint { display: block; margin: 8px 0 0; color: var(--ui-muted); font-size: 14px; line-height: 1.45; }
+  .mobile-leg-progress { display: grid; gap: 8px; margin-top: 16px; }
+  .mobile-leg-count { justify-self: end; color: var(--ui-text); font-size: 13px; font-weight: 700; }
+  .mobile-leg-segments { display: flex; gap: 6px; }
+  .mobile-leg-segments i { flex: 1; height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--ui-text) 10%, transparent); }
+  .mobile-leg-segments i.done { background: color-mix(in srgb, var(--ui-accent) 38%, var(--ui-solid, #fff)); }
+  .mobile-leg-segments i.current { background: var(--ui-accent); }
+
+  .app[data-view="today"] .next-legs .task { border-radius: 22px; background: var(--ui-solid, #fff); box-shadow: 0 6px 18px rgba(23, 28, 25, .05); }
+  .app[data-view="today"] .next-legs .task > input[type="checkbox"] { border-radius: 8px; }
+  .app[data-view="today"] .next-legs .task-title { font-size: 16px; font-weight: 700; }
+
+  /* Barra inferior: «Crear» nunca muestra etiqueta y «Agenda» entra sin tapar al Perfil */
+  .mobile-nav-create .mobile-nav-label { display: none; }
+  .mobile-nav-create.active { width: 48px; min-width: 48px; padding: 0; border-radius: 50%; flex-direction: column; gap: 0; }
+}
+
+@media (max-width: 700px) {
+  /* Encabezado de cada sección: el ícono queda a la derecha del título, como en el boceto */
+  .app > .main > header .header-row { flex-wrap: nowrap; align-items: flex-start; }
+  .app > .main > header .header-row > div:first-child { flex: 1 1 auto; min-width: 0; }
+  .app > .main > header .header-symbol { flex: none; width: 64px; height: 64px; }
+  /* Calendario: título y flechas en la misma fila; la carpeta debajo */
+  .calendar-toolbar h2 { flex: 1 1 auto; font-size: 24px; }
+  .calendar-nav .secondary { min-height: 40px; padding: 6px 11px; }
+  .calendar-filter { order: 3; flex-basis: 100%; }
+  /* Barra inferior: la píldora del ítem activo no toca al vecino */
+  .mobile-nav-item.active:not(.mobile-nav-create) { gap: 5px; padding: 0 9px; }
+}
