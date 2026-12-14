@@ -4515,9 +4515,36 @@ header h1 { font-size: 38px; font-weight: 800; letter-spacing: -.03em; line-heig
   .app[data-view="next"] .next-create-composer { display: none; }
 }
 @media (max-width: 700px) {
-  /* Inicio abre directamente en las tareas; el saludo queda para escritorio. */
-  .app[data-view="today"] > .main > header { display: none !important; }
-  /* El buscador queda en su propia fila, a todo el ancho del móvil. */
+  /* El encabezado comparte el fondo real de la app; Inicio necesita menos aire arriba. */
+  .app > .main > .topline { background: var(--ui-sky, var(--ui-bg)); }
+  .app[data-view="today"] > .main > .topline { margin-bottom: 4px; }
+  /* La búsqueda queda en su propia fila, a todo el ancho del móvil. */
   .app[data-view="projects"] .projects .section-header { grid-template-columns: minmax(0, 1fr); }
   .app[data-view="projects"] .projects .section-header > .search { grid-column: 1 / -1; width: 100%; }
+  /* Campo, fecha y acción se leen como controles separados y más compactos. */
+  .app:is([data-view="today"],[data-view="next"]) .today-inputbar {
+    display: grid; grid-template-columns: 18px minmax(0,1fr) auto 40px; align-items: center;
+    gap: 7px; min-height: 54px; padding: 0; border: 0; border-radius: 0;
+    background: transparent; box-shadow: none;
+  }
+  .app:is([data-view="today"],[data-view="next"]) .today-inputbar > svg { width:18px; color:var(--ui-muted); }
+  .app:is([data-view="today"],[data-view="next"]) .today-inputbar > input {
+    width:100%; min-width:0; height:46px; padding:0 11px; border:1px solid var(--ui-border);
+    border-radius:14px; background:var(--ui-surface); font-size:13px;
+  }
+  .app:is([data-view="today"],[data-view="next"]) .today-date-picker {
+    display:inline-flex !important; align-items:center; justify-content:center; gap:4px;
+    min-height:40px; margin:0; padding:0 7px; border:1px solid var(--ui-border);
+    border-radius:12px; background:var(--ui-surface);
+  }
+  .app:is([data-view="today"],[data-view="next"]) .today-date-picker input { width:88px; font-size:10px; }
+  .app:is([data-view="today"],[data-view="next"]) .today-options-trigger { display:none !important; }
+  .app:is([data-view="today"],[data-view="next"]) .today-inputbar .create-submit {
+    display:grid; width:40px; height:40px; min-height:40px; place-items:center; margin:0;
+    border-radius:50%; background:var(--ui-accent); color:var(--ui-on-accent,#fff);
+  }
+  .mobile-nav-item.active:not(.mobile-nav-create) { width:max-content; flex-direction:row; gap:6px; padding:0 11px; }
+  .mobile-nav-label { margin:0; }
+  .mobile-nav-create.active { width:max-content; flex-direction:row; gap:5px; padding:0 10px; border-radius:999px; }
+  .mobile-nav-create.active .mobile-nav-label { color:#14221a; }
 }
