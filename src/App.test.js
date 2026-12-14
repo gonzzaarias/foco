@@ -33,9 +33,9 @@ test('offline app starts empty and saves a manually created task locally', async
   expect(screen.queryByRole('region', { name: 'Asistente Gemini' })).not.toBeInTheDocument();
   expect(screen.getByRole('heading', { name: '¿Qué querés hacer?' })).toBeInTheDocument();
   fireEvent.click(mainNavigation().getByRole('button', { name: /^Hoy/ }));
-  expect(screen.getByRole('heading', { name: 'Tu espacio para empezar.' })).toBeInTheDocument();
-  fireEvent.change(screen.getByRole('textbox', { name: 'Nueva tarea para hoy' }), { target: { value: 'Organizar mi semana' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Agregar tarea' }));
+  expect(screen.getByRole('heading', { name: 'Elegí tu próximo paso.' })).toBeInTheDocument();
+  fireEvent.change(screen.getByRole('textbox', { name: 'Nueva tarea' }), { target: { value: 'Organizar mi semana' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Sumar tarea' }));
   await waitFor(() => expect(window.nexo.saveWorkspace).toHaveBeenLastCalledWith(expect.objectContaining({ tasks: [expect.objectContaining({ title: 'Organizar mi semana' })] })));
   expect(screen.getByText('Organizar mi semana')).toBeInTheDocument();
 });
@@ -74,7 +74,7 @@ test('Crear ofrece Hoy, carpeta y clases opcionales desde una pantalla dedicada'
 test('loads saved content and reports disk failures', () => {
   window.nexo.readWorkspace.mockReturnValue({ data: { ...empty(), name: 'Usuario' }, error: '', readOnly: false });
   window.nexo.saveWorkspace.mockReturnValue({ ok: false, error: 'Disco lleno' });
-  render(<App />); fireEvent.click(mainNavigation().getByRole('button', { name: /^Hoy/ })); expect(screen.getByRole('heading', { name: 'Un poco de foco, Usuario.' })).toBeInTheDocument(); expect(screen.getByRole('alert')).toHaveTextContent('Disco lleno');
+  render(<App />); fireEvent.click(mainNavigation().getByRole('button', { name: /^Hoy/ })); expect(screen.getByRole('heading', { name: 'Elegí tu próximo paso.' })).toBeInTheDocument(); expect(screen.getByRole('alert')).toHaveTextContent('Disco lleno');
 });
 test('read-only recovery state never overwrites disk and still exposes restore controls', () => {
   window.nexo.readWorkspace.mockReturnValue({ data: empty(), error: 'Datos dañados', readOnly: true }); render(<App />);
@@ -112,10 +112,10 @@ test('quick add sends a task to a selected project horizon', async () => {
   render(<App />);
 
   fireEvent.click(mainNavigation().getByRole('button', { name: /^Hoy/ }));
-  fireEvent.change(screen.getByRole('textbox', { name: 'Nueva tarea para hoy' }), { target: { value: 'Preparar examen' } });
-  fireEvent.change(screen.getByRole('combobox', { name: 'Destino de la tarea' }), { target: { value: 'project' } });
+  fireEvent.change(screen.getByRole('textbox', { name: 'Nueva tarea' }), { target: { value: 'Preparar examen' } });
+  fireEvent.click(within(document.querySelector('.today-create-options')).getByRole('button', { name: 'En carpeta' }));
   expect(screen.getByRole('combobox', { name: 'Carpeta de la tarea' })).toHaveValue('project-1');
-  fireEvent.click(screen.getByRole('button', { name: 'Agregar tarea' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Sumar tarea' }));
 
   await waitFor(() => expect(window.nexo.saveWorkspace).toHaveBeenLastCalledWith(expect.objectContaining({
     tasks: [expect.objectContaining({ title: 'Preparar examen', projectId: 'project-1', date: '' })],
@@ -218,10 +218,10 @@ test('Clases creates a numbered series, edits individual classes and exposes the
   fireEvent.click(screen.getByRole('button', { name: 'Configuración', exact: true }));
   fireEvent.click(screen.getByRole('checkbox', { name: 'Activar apartado Clases' }));
   fireEvent.click(mainNavigation().getByRole('button', { name: /^Hoy/ }));
-  fireEvent.change(screen.getByRole('combobox', { name: 'Destino de la tarea' }), { target: { value: 'classes' } });
+  fireEvent.click(within(document.querySelector('.today-create-options')).getByRole('button', { name: 'Clases' }));
   fireEvent.change(screen.getByRole('textbox', { name: 'Nombre de la serie de clases' }), { target: { value: 'APEX' } });
   fireEvent.change(screen.getByRole('spinbutton', { name: 'Cantidad de clases' }), { target: { value: '3' } });
-  fireEvent.change(screen.getByRole('combobox', { name: 'Carpeta de proyecto para las clases' }), { target: { value: 'project-1' } });
+  fireEvent.change(screen.getByRole('combobox', { name: 'Carpeta opcional para las clases' }), { target: { value: 'project-1' } });
   fireEvent.click(screen.getByRole('button', { name: 'Crear clases' }));
 
   await waitFor(() => expect(window.nexo.saveWorkspace).toHaveBeenLastCalledWith(expect.objectContaining({
