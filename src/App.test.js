@@ -350,7 +350,7 @@ test('Clases creates a numbered series, edits individual classes and exposes the
 
   fireEvent.click(screen.getByRole('button', { name: 'Próximo', exact: true }));
   expect(screen.queryByText('APEX: clase 1')).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Clases', exact: true }));
+  fireEvent.click(mainNavigation().getByRole('button', { name: /^Clases/ }));
   expect(screen.getByText('0 de 3 clases completadas')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Editar APEX: clase 2' }));
   fireEvent.change(screen.getByRole('textbox', { name: 'Tarea' }), { target: { value: 'APEX: clase 2 - funciones' } });

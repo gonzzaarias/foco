@@ -4453,7 +4453,6 @@ header h1 { font-size: 38px; font-weight: 800; letter-spacing: -.03em; line-heig
 }
 
 /* Pulido del boceto móvil: bienvenida, creación accesible y navegación compacta. */
-.mobile-welcome-title { display: none; }
 .today-options-trigger { display: none; }
 .create-date-picker { display: none; align-items: center; gap: 8px; width: max-content; min-height: 40px; margin-top: 12px; padding: 0 11px; border: 1px solid var(--ui-border); border-radius: 13px; background: var(--ui-surface); color: var(--ui-muted); font-size: 12px; }
 .create-date-picker input { min-height: 34px; border: 0; background: transparent; color: var(--ui-text); font: inherit; }
@@ -4463,8 +4462,6 @@ header h1 { font-size: 38px; font-weight: 800; letter-spacing: -.03em; line-heig
   .app[data-view="today"] > .main > header .header-row { display: block; }
   .app[data-view="today"] > .main > header .date { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 11px; text-transform: capitalize; }
   .app[data-view="today"] .today-slogan-inline { color: var(--ui-muted); font-size: 9px; }
-  .app[data-view="today"] .mobile-welcome-title { display: inline; }
-  .app[data-view="today"] .desktop-page-title { display: none; }
   .app[data-view="today"] > .main > header h1 { margin: 0 0 5px; font-size: clamp(34px, 9vw, 42px); line-height: 1.02; }
   .app[data-view="today"] > .main > header p { margin: 0; color: var(--ui-muted); font-size: 14px; }
   .app[data-view="today"] .today-header-tools { display: none; }
@@ -4692,4 +4689,10 @@ header h1 { font-size: 38px; font-weight: 800; letter-spacing: -.03em; line-heig
   .app[data-view="today"] .main { padding: 0 16px 28px; }
   .app[data-view="create"] .create-inputbar .create-submit:disabled { opacity: .9; }
   .app:is([data-view="today"],[data-view="next"]) .today-inputbar .create-submit:disabled { opacity: .9; }
+}
+
+@media (max-width: 700px) {
+  /* Campo de Hoy/Próximo: sin la fecha ni las opciones (ocultas) la grilla tiene 3 columnas, no 4;
+     así el botón queda pegado al borde derecho y no sobra un hueco vacío */
+  .app:is([data-view="today"],[data-view="next"]) .today-create-content:not(.is-expanded) .today-inputbar { grid-template-columns: 18px minmax(0, 1fr) auto; column-gap: 10px; padding: 6px 8px 6px 16px; }
 }
