@@ -4696,3 +4696,7 @@ header h1 { font-size: 38px; font-weight: 800; letter-spacing: -.03em; line-heig
      así el botón queda pegado al borde derecho y no sobra un hueco vacío */
   .app:is([data-view="today"],[data-view="next"]) .today-create-content:not(.is-expanded) .today-inputbar { grid-template-columns: 18px minmax(0, 1fr) auto; column-gap: 10px; padding: 6px 8px 6px 16px; }
 }
+
+/* Configuración · instalar Tramo como app */
+.install-preference { margin-bottom: 22px; padding-bottom: 22px; border-bottom: 1px solid var(--ui-border); }
+.install-preference .primary { margin-top: 4px; }

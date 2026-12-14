@@ -1,5 +1,5 @@
-const CACHE_NAME = 'tramo-app-shell-v1';
-const CORE_FILES = ['index.html', 'manifest.webmanifest', 'tramo-icono-192.png', 'tramo-icono-512.png', 'foco-mark.svg'];
+const CACHE_NAME = 'tramo-app-shell-v2';
+const CORE_FILES = ['index.html', 'manifest.webmanifest', 'tramo-icono-192.png', 'tramo-icono-512.png', 'tramo-icono-maskable-512.png', 'foco-mark.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {

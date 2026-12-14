@@ -654,3 +654,18 @@ test('guardado: si saveWorkspace lanza una excepción, la app avisa sin cerrarse
   render(<App />);
   expect(await screen.findByRole('alert')).toHaveTextContent('No se pudieron guardar los cambios');
 });
+
+test('Configuración ofrece instalar Tramo como app cuando el navegador lo permite', async () => {
+  render(<App />);
+  fireEvent.click(mainNavigation().getByRole('button', { name: /^Configuración/ }));
+  expect(screen.queryByRole('button', { name: 'Instalar Tramo' })).not.toBeInTheDocument();
+  const prompt = jest.fn();
+  const event = new Event('beforeinstallprompt', { cancelable: true });
+  event.prompt = prompt;
+  event.userChoice = Promise.resolve({ outcome: 'accepted' });
+  act(() => { window.dispatchEvent(event); });
+  expect(event.defaultPrevented).toBe(true);
+  fireEvent.click(await screen.findByRole('button', { name: 'Instalar Tramo' }));
+  expect(prompt).toHaveBeenCalledTimes(1);
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Instalar Tramo' })).not.toBeInTheDocument());
+});
