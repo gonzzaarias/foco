@@ -4514,3 +4514,10 @@ header h1 { font-size: 38px; font-weight: 800; letter-spacing: -.03em; line-heig
 @media (min-width: 701px) {
   .app[data-view="next"] .next-create-composer { display: none; }
 }
+@media (max-width: 700px) {
+  /* Inicio abre directamente en las tareas; el saludo queda para escritorio. */
+  .app[data-view="today"] > .main > header { display: none !important; }
+  /* El buscador queda en su propia fila, a todo el ancho del móvil. */
+  .app[data-view="projects"] .projects .section-header { grid-template-columns: minmax(0, 1fr); }
+  .app[data-view="projects"] .projects .section-header > .search { grid-column: 1 / -1; width: 100%; }
+}

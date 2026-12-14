@@ -78,7 +78,7 @@ test('mobile Today shows a single empty state and hides the back arrow at the ro
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
   const app = render(<App />);
   expect(app.container.querySelector('.current-leg-empty')).toBeInTheDocument();
-  expect(app.container.querySelector('.mobile-welcome-title')).toHaveTextContent('Tu día,en orden.');
+  expect(app.container.querySelector('.today-header')).toBeNull();
   expect(within(app.container.querySelector('.today-workspace')).getAllByText('Todo despejado por acá.')).toHaveLength(1);
   expect(app.container.querySelector('.next-legs')).toBeNull();
   expect(app.container.querySelector('.mobile-appbar [aria-label="Atrás"]')).toBeNull();
