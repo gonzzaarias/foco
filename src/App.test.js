@@ -36,6 +36,35 @@ test('mobile navigation opens Home, Projects, Create, Calendar and Profile', () 
     expect(root).toHaveAttribute('data-view', view);
   }
 });
+test('mobile viewport fixes app zoom at 100% and hides the zoom setting', () => {
+  const originalWidth = window.innerWidth;
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
+  localStorage.setItem('nexo-zoom', '150');
+  const app = render(<App />);
+  const root = app.container.querySelector('.app');
+  expect(root).toHaveAttribute('data-zoom', '100');
+  expect(root.style.zoom).toBe('100%');
+  fireEvent.click(document.querySelector('.mobile-nav-item[aria-label="Perfil"]'));
+  expect(screen.queryByRole('heading', { name: 'Zoom' })).not.toBeInTheDocument();
+  fireEvent.keyDown(window, { key: '-', ctrlKey: true });
+  expect(root).toHaveAttribute('data-zoom', '100');
+  expect(localStorage.getItem('nexo-zoom')).toBe('150');
+  app.unmount();
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalWidth });
+});
+
+test('desktop keeps its saved zoom control', () => {
+  const originalWidth = window.innerWidth;
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1280 });
+  localStorage.setItem('nexo-zoom', '120');
+  const app = render(<App />);
+  expect(app.container.querySelector('.app')).toHaveAttribute('data-zoom', '120');
+  fireEvent.click(mainNavigation().getByRole('button', { name: 'Configuración' }));
+  expect(screen.getByRole('heading', { name: 'Zoom' })).toBeInTheDocument();
+  app.unmount();
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalWidth });
+});
+
 test('the mobile app opens on Today', () => {
   const originalWidth = window.innerWidth;
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });

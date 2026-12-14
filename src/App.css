@@ -4446,3 +4446,7 @@ header h1 { font-size: 38px; font-weight: 800; letter-spacing: -.03em; line-heig
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04), 0 10px 24px rgba(0, 0, 0, .12);
   }
 }
+
+@media (max-width: 700px) {
+  .app .zoom-preference { display: none !important; }
+}
