@@ -4605,3 +4605,91 @@ header h1 { font-size: 38px; font-weight: 800; letter-spacing: -.03em; line-heig
   /* Barra inferior: la píldora del ítem activo no toca al vecino */
   .mobile-nav-item.active:not(.mobile-nav-create) { gap: 5px; padding: 0 9px; }
 }
+
+/* ==========================================================================
+   Móvil · ajuste fino contra el boceto (medido a 390 px; todo escala con el ancho)
+   1) fondo y encabezado del mismo color  2) barra inferior sin superposición
+   3) escala de textos responsive  4) Crear y botón Guardar
+   ========================================================================== */
+@media (max-width: 700px) {
+  .app {
+    --m-wordmark: clamp(17px, 5.13vw, 20px);
+    --m-h1: clamp(24px, 7.7vw, 30px);
+    --m-h2: clamp(21px, 6.67vw, 26px);
+    --m-title: clamp(17px, 5.13vw, 20px);
+    --m-body: clamp(13px, 3.6vw, 14px);
+    background: var(--ui-bg);
+  }
+  /* 1) El encabezado ya no pinta su propio degradado: es del mismo color que la página */
+  .app > .main > .topline { background: var(--ui-bg); border-bottom: 0; backdrop-filter: none; }
+  .mobile-wordmark { font-size: var(--m-wordmark); font-weight: 800; }
+
+  /* 2) Barra inferior: filas que reparten el ancho, el ítem activo se achica antes de pisar a otro */
+  .mobile-bottom-nav { display: flex; grid-template-columns: none; align-items: center; justify-content: space-between; gap: 4px; left: 16px; right: 16px; max-width: 360px; min-height: 60px; margin-inline: auto; padding: 8px 10px; }
+  .mobile-nav-item { flex: 0 0 auto; flex-direction: row; justify-content: center; gap: 6px; min-width: 40px; min-height: 44px; height: 44px; padding: 0 10px; }
+  .mobile-nav-icon { width: 20px; height: 20px; }
+  .mobile-nav-item.active:not(.mobile-nav-create) { flex: 0 1 auto; width: auto; min-width: 0; padding: 0 12px; overflow: hidden; }
+  .mobile-nav-label { max-width: none; margin: 0; font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+  .mobile-nav-create, .mobile-nav-create.active { flex: 0 0 44px; width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; }
+  .mobile-nav-create .mobile-nav-icon { width: 100%; height: 100%; }
+  .mobile-nav-create .mobile-nav-label { display: none; }
+
+  /* 3) Escala de textos (valores del boceto a 390 px) */
+  .app > .main > header h1 { font-size: var(--m-h1); font-weight: 800; letter-spacing: -.04em; }
+  .app > .main > header p { font-size: var(--m-body); }
+  .app > .main > header .date { font-size: 12px; font-weight: 500; }
+  .mobile-day-switch button, .projects-modes button { font-size: 12px; font-weight: 600; }
+  .app[data-view="today"] .today-workspace .section-header h2 { font-size: 11px; font-weight: 700; }
+  .app[data-view="today"] .current-leg .task-title { font-size: var(--m-title); }
+  .mobile-current-hint { font-size: 12px; }
+  .mobile-leg-count { font-size: 12px; font-weight: 600; }
+  .app[data-view="today"] .current-leg .mobile-current-status { font-size: 12px; font-weight: 600; }
+  .app[data-view="today"] .current-leg .task-copy small, .app[data-view="today"] .next-legs .task-copy small { font-size: 12px; }
+  .app[data-view="today"] .task-make-current { font-size: 12px; font-weight: 600; }
+  .folder-card h3 { font-size: 18px; font-weight: 700; }
+  .folder-card .folder-meta, .folder-card p { font-size: 12px; }
+  .calendar-toolbar h2, .calendar-month-title { font-size: var(--m-title); font-weight: 700; }
+  .app[data-view="calendar"] .calendar-weekday { font-size: 11px; font-weight: 700; }
+  .app[data-view="calendar"] .calendar-day { font-size: 12px; font-weight: 700; }
+
+  /* 4) Crear: textos como el boceto y botón Guardar sólido con flecha hacia arriba */
+  .app[data-view="create"] .create-mobile-intro h2 { font-size: var(--m-h2); font-weight: 800; letter-spacing: -.04em; }
+  .app[data-view="create"] .create-mobile-intro p { font-size: 12px; }
+  .app[data-view="create"] .create-mobile-intro > span { font-size: 12px; font-weight: 600; }
+  .app[data-view="create"] .create-option { font-size: 12px; font-weight: 500; }
+  .app[data-view="create"] .mobile-create-ideas > span { font-size: 11px; font-weight: 700; }
+  .app[data-view="create"] .mobile-create-ideas button { font-size: 12px; font-weight: 500; }
+  .app[data-view="create"] .create-inputbar { min-width: 0; max-width: 100%; }
+  .app[data-view="create"] .create-inputbar .create-submit { flex: 0 0 auto; background: var(--ui-accent); color: var(--ui-on-accent, #fff); opacity: 1; }
+  .app[data-view="create"] .create-inputbar .create-submit:disabled { opacity: .72; }
+  .app[data-view="create"] .mobile-create-submit-label { font-size: 12px; font-weight: 600; }
+  .app[data-view="create"] .create-inputbar .create-submit svg,
+  .app:is([data-view="today"],[data-view="next"]) .today-inputbar .create-submit svg { transform: rotate(-90deg); }
+  .app:is([data-view="today"],[data-view="next"]) .today-inputbar:focus-within,
+  .app[data-view="create"] .create-inputbar:focus-within { border-color: var(--ui-accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ui-accent) 28%, transparent); }
+}
+@media (max-width: 340px) {
+  .mobile-bottom-nav { gap: 2px; padding: 8px 6px; }
+  .mobile-nav-item { min-width: 36px; padding: 0 8px; }
+  .mobile-nav-item.active:not(.mobile-nav-create) { padding: 0 10px; }
+  .mobile-nav-label { font-size: 11px; }
+}
+
+@media (max-width: 700px) {
+  /* Crear: sin doble margen, y el campo puede achicarse hasta el ancho real de la pantalla */
+  .app[data-view="create"] .create-screen { padding-inline: 0; }
+  .app[data-view="create"] .create-art-stage { display: block; }
+  .app[data-view="create"] .create-art-content { width: 100%; min-width: 0; box-sizing: border-box; }
+}
+
+@media (max-width: 700px) {
+  /* Un solo fondo liso en todas las pantallas (el gris claro del boceto en Natural), y el encabezado del mismo color */
+  .app { --m-bg: var(--ui-bg); }
+  .app[data-theme="natural"] { --m-bg: #F3F4F1; }
+  .app, .app > .main { background: var(--m-bg); }
+  .app > .main > .topline { background: var(--m-bg); }
+  /* Hoy tenía 22 px de aire arriba y 18 px a los costados; ahora igual que las demás pantallas */
+  .app[data-view="today"] .main { padding: 0 16px 28px; }
+  .app[data-view="create"] .create-inputbar .create-submit:disabled { opacity: .9; }
+  .app:is([data-view="today"],[data-view="next"]) .today-inputbar .create-submit:disabled { opacity: .9; }
+}
