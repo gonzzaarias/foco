@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Tramo — Un tramo a la vez",
+  "short_name": "Tramo",
+  "description": "Tus tareas y proyectos, a tu propio ritmo.",
+  "lang": "es-AR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#f6f5f0",
+  "theme_color": "#f6f5f0",
+  "icons": [
+    { "src": "tramo-icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "tramo-icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "foco-app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
