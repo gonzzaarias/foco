@@ -28,6 +28,32 @@ test('Tramo shows a 2.8-second daily glimpse and opens on Crear', () => {
   render(<App />);
   expect(screen.queryByRole('status', { name: 'Tramo' })).not.toBeInTheDocument();
 });
+test('mobile navigation opens Home, Projects, Create, Calendar and Profile', () => {
+  render(<App />);
+  const root = document.querySelector('.app');
+  for (const [label, view] of [['Inicio', 'today'], ['Proyectos', 'projects'], ['Crear', 'create'], ['Calendario', 'calendar'], ['Perfil', 'settings']]) {
+    fireEvent.click(document.querySelector(`.mobile-nav-item[aria-label="${label}"]`));
+    expect(root).toHaveAttribute('data-view', view);
+  }
+});
+test('the mobile app opens on Today', () => {
+  const originalWidth = window.innerWidth;
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
+  const app = render(<App />);
+  expect(document.querySelector('.app')).toHaveAttribute('data-view', 'today');
+  app.unmount();
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalWidth });
+});
+test('Crear can save a task for Próximo', async () => {
+  render(<App />);
+  fireEvent.click(mainNavigation().getByRole('button', { name: 'Crear' }));
+  fireEvent.change(screen.getByRole('textbox', { name: 'Nueva tarea' }), { target: { value: 'Leer el próximo capítulo' } });
+  fireEvent.click(within(document.querySelector('.create-options')).getByRole('button', { name: 'Próximo' }));
+  fireEvent.click(within(document.querySelector('.create-composer')).getByRole('button', { name: 'Crear', exact: true }));
+  await waitFor(() => expect(window.nexo.saveWorkspace).toHaveBeenLastCalledWith(expect.objectContaining({
+    tasks: [expect.objectContaining({ title: 'Leer el próximo capítulo', date: '', projectId: '' })],
+  })));
+});
 test('offline app starts empty and saves a manually created task locally', async () => {
   render(<App />);
   expect(screen.queryByRole('region', { name: 'Asistente Gemini' })).not.toBeInTheDocument();
