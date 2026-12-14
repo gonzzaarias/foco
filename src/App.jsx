@@ -214,6 +214,7 @@ function App() {
   const [quickTarget, setQuickTarget] = useState('today');
   const [quickDate, setQuickDate] = useState(() => today());
   const [quickProjectId, setQuickProjectId] = useState('');
+  const [quickComposerExpanded, setQuickComposerExpanded] = useState(false);
   const [thumbnailError, setThumbnailError] = useState('');
   const [thumbnailMode, setThumbnailMode] = useState('file');
   const thumbnailPickerOpenRef = useRef(false);
@@ -1183,6 +1184,7 @@ function App() {
   const mobileHorizon = <div className="mobile-day-switch" role="group" aria-label="Tareas por fecha"><button type="button" aria-label="Mostrar tareas de hoy" aria-pressed={view === 'today'} className={view === 'today' ? 'active' : ''} onClick={() => navigate('today')}>Hoy</button><button type="button" aria-label="Mostrar tareas próximas" aria-pressed={view === 'next'} className={view === 'next' ? 'active' : ''} onClick={() => navigate('next')}>Próximo</button></div>;
   const mobileNavItems = [['today', 'home', 'Inicio'], ['projects', 'folder', 'Proyectos'], ['create', 'plus', 'Crear'], ['calendar', 'calendar', 'Calendario'], ['settings', 'user', 'Perfil']];
   const mobileNavActive = ({ today: 'today', next: 'today', projects: 'projects', create: 'create', calendar: 'calendar', settings: 'settings' })[view];
+  const mobileCanGoBack = Boolean(project) || view !== 'today' || navigationIndexRef.current > 0;
   return <div className="app" data-font-family={fontFamily} data-theme={theme} data-zoom={zoom} data-view={view} style={{ zoom: `${zoom}%`, '--app-zoom-viewport': `${10000 / zoom}vh`, '--create-max-width': `${102500 / zoom}px`, ...(customAccent ? { '--ui-accent': customAccent } : {}) }}>
     <aside id="main-navigation" ref={menuRef} aria-label="Menú principal" className={`sidebar ${menuAbierto ? 'sidebar-open' : ''}`}>
       <div className="sidebar-header">
@@ -1221,7 +1223,7 @@ function App() {
         </div>
         <span className="storage-status"><span />{window.nexo.isWeb ? 'Guardado en este navegador' : 'Sin conexión · Guardado local'}</span>
         <div className="mobile-appbar">
-          <button type="button" className="mobile-appbar-button" aria-label="Atrás" onClick={() => project ? backToParentProject(project) : view === 'today' ? stepNavigation(-1) : navigate('today')} disabled={!project && view === 'today' && navigationIndexRef.current <= 0}><Icon name="back" size={20} /></button>
+          {mobileCanGoBack && <button type="button" className="mobile-appbar-button" aria-label="Atrás" onClick={() => project ? backToParentProject(project) : view === 'today' ? stepNavigation(-1) : navigate('today')}><Icon name="back" size={20} /></button>}
           <button type="button" className="mobile-wordmark" aria-label="Tramo, inicio" onClick={() => navigate('today')}>Tramo.</button>
           <button type="button" className="mobile-appbar-button" aria-label="Abrir perfil" onClick={() => navigate('settings')}><Icon name="settings" size={19} /></button>
         </div>
@@ -1261,9 +1263,10 @@ function App() {
             if (tasksToCreate.some(title => title.length > 200)) { setBulkError('Cada tarea puede tener hasta 200 caracteres. Acortá las que superen ese límite.'); return; }
             if (quickTarget === 'project' && !data.projects.some(item => item.id === quickProjectId)) { setBulkError('Elegí una carpeta para guardar estas tareas.'); return; }
             const projectId = quickTarget === 'project' ? quickProjectId : '';
-            const date = quickTarget === 'today' ? quickDate || today() : '';
+            const date = quickTarget === 'today' ? quickDate || today() : quickTarget === 'next' ? quickDate : '';
             setData(current => ({ ...current, tasks: [...current.tasks, ...tasksToCreate.map(title => ({ id: uid(), title, projectId, date, durationMinutes: 0, priority: 'none', done: false }))] }));
-            setBulkText(''); setBulkPreview([]); setBulkPrepared(false); setBulkError('');
+            setBulkText(''); setBulkPreview([]); setBulkPrepared(false); setBulkError(''); setQuickComposerExpanded(false);
+            if (quickTarget === 'next' && window.innerWidth <= 700) navigate('next');
             return;
           }
           if (!quick.trim()) return;
@@ -1273,22 +1276,22 @@ function App() {
             return;
           }
           if (quickTarget === 'project' && !quickProjectId) return;
-          if (addTask(quick, quickTarget === 'project' ? quickProjectId : '', quickDate || '')) { setQuick(''); setQuickDate(quickTarget === 'today' ? today() : ''); }
+          if (addTask(quick, quickTarget === 'project' ? quickProjectId : '', quickDate || '')) { setQuick(''); setQuickDate(quickTarget === 'today' ? today() : ''); setQuickComposerExpanded(false); if (quickTarget === 'next' && window.innerWidth <= 700) navigate('next'); }
         }}>
-          <div className="create-art-content today-create-content">
+          <div className={`create-art-content today-create-content ${quickComposerExpanded ? 'is-expanded' : ''}`} onFocusCapture={() => setQuickComposerExpanded(true)} onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setQuickComposerExpanded(false); }}>
             <div className="create-artwork">
               <div className={`create-inputbar today-inputbar ${createMode === 'multiple' && bulkTasksEnabled ? 'today-inputbar-bulk' : ''}`}>
                 <Icon name="plus" />
                 {createMode === 'multiple' && bulkTasksEnabled
                   ? <textarea aria-label="Lista de tareas" placeholder="Pegá una lista: una tarea por renglón…" value={bulkText} onChange={event => { setBulkText(event.target.value); setBulkPrepared(false); setBulkPreview([]); setBulkError(''); }} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); if (bulkPrepared) event.currentTarget.form?.requestSubmit(); else prepareBulkTasks(); } }} rows={4} maxLength={100000} />
                   : <input aria-label={quickTarget === 'classes' ? 'Nombre de la serie de clases' : 'Nueva tarea'} placeholder={quickTarget === 'classes' ? 'Nombre, por ejemplo APEX…' : 'Agregá una tarea…'} value={quick} onChange={e => setQuick(e.target.value)} maxLength={200} />}
-                {quickTarget !== 'classes' && <label className="today-date-picker" title="Elegir fecha"><Icon name="calendar" size={17} /><input type="date" aria-label="Fecha de la tarea" value={quickDate} onChange={event => setQuickDate(event.target.value)} /></label>}
+                {quickTarget !== 'classes' && <label className="today-date-picker" title="Elegir fecha"><Icon name="calendar" size={17} /><input type="date" aria-label="Fecha de la tarea" value={quickDate} onChange={event => { const selectedDate = event.target.value; setQuickDate(selectedDate); if (quickTarget !== 'project') setQuickTarget(selectedDate && selectedDate > today() ? 'next' : 'today'); }} /></label>}
                 <button className="create-submit" aria-label={createMode === 'multiple' && bulkTasksEnabled ? (bulkPrepared ? 'Crear tareas' : 'Preparar vista previa') : quickTarget === 'classes' ? 'Crear clases' : 'Sumar tarea'} title={createMode === 'multiple' && bulkTasksEnabled ? (bulkPrepared ? 'Crear tareas' : 'Preparar vista previa') : 'Sumar tarea'} type="submit" disabled={createMode === 'multiple' && bulkTasksEnabled ? (bulkPrepared ? !bulkPreview.some(item => item.title.trim()) : !bulkText.trim()) : !quick.trim() || (quickTarget === 'project' && !quickProjectId) || (quickTarget === 'classes' && (!Number.isInteger(Number(quickClassCount)) || Number(quickClassCount) < 1 || Number(quickClassCount) > 50))}><Icon name="arrow" /></button>
               </div>
             </div>
             <div className="create-options today-create-options" role="group" aria-label="Configuración de la tarea">
               {bulkTasksEnabled && quickTarget !== 'classes' && <div className="create-mode-switch today-create-mode-switch" role="group" aria-label="Modo de creación"><button type="button" className={createMode === 'single' ? 'active' : ''} aria-pressed={createMode === 'single'} onClick={() => { setCreateMode('single'); setBulkError(''); }}>Una tarea</button><button type="button" className={createMode === 'multiple' ? 'active' : ''} aria-pressed={createMode === 'multiple'} onClick={() => { setCreateMode('multiple'); setBulkError(''); }}>Varias tareas</button></div>}
-              <button type="button" className={`create-option today-option-today ${quickTarget === 'today' ? 'active' : ''}`} aria-pressed={quickTarget === 'today'} onClick={() => { setQuickTarget('today'); setQuickDate(today()); setQuickProjectId(''); }}>Hoy</button>
+              <button type="button" className={`create-option today-option-today ${quickTarget === 'today' || quickTarget === 'next' ? 'active' : ''}`} aria-pressed={quickTarget === 'today' || quickTarget === 'next'} onClick={() => { setQuickTarget('today'); setQuickDate(today()); setQuickProjectId(''); }}>{quickTarget === 'next' ? 'Próximo' : 'Hoy'}</button>
               <button type="button" className={`create-option today-option-project ${quickTarget === 'project' ? 'active' : ''}`} aria-pressed={quickTarget === 'project'} disabled={!data.projects.length} onClick={() => { setQuickTarget('project'); setQuickDate(''); if (!quickProjectId) setQuickProjectId(data.projects[0]?.id || ''); }}>En carpeta</button>
               {classesEnabled && <button type="button" className={`create-option today-option-classes ${quickTarget === 'classes' ? 'active' : ''}`} aria-pressed={quickTarget === 'classes'} onClick={() => { setQuickTarget('classes'); setQuickDate(''); setQuickProjectId(''); setCreateMode('single'); setBulkError(''); }}>Clases</button>}
               {quickTarget === 'project' && <select className="today-project-select" aria-label="Carpeta de la tarea" value={quickProjectId} onChange={e => setQuickProjectId(e.target.value)} required><option value="">Elegí una carpeta</option>{data.projects.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select>}
@@ -1302,14 +1305,17 @@ function App() {
       </div>
       {mobileHorizon}
       <section className="today-workspace" aria-label="Un tramo a la vez">
-        <section className="current-leg" aria-label="Tramo actual">
+        {currentTask ? <section className="current-leg" aria-label="Tramo actual">
           <div className="section-header"><h2>TRAMO ACTUAL</h2><time className="mobile-section-date" dateTime={today()}>{new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })}</time></div>
-          {currentTask ? taskList([currentTask], null, currentTask.id, true) : <div className="current-leg-empty"><span className="current-leg-check" aria-hidden="true">✓</span><div><strong>Todo despejado por acá.</strong><span>Elegí un tramo cuando quieras empezar.</span></div></div>}
-        </section>
-        <section className="next-legs" aria-label="Siguientes tareas">
+          {taskList([currentTask], null, currentTask.id, true)}
+        </section> : <section className="current-leg current-leg-empty-section" aria-label="Tramo actual">
+          <div className="section-header"><h2>TRAMO ACTUAL</h2><time className="mobile-section-date" dateTime={today()}>{new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })}</time></div>
+          <div className="current-leg-empty"><span className="current-leg-check" aria-hidden="true">✓</span><div><strong>Todo despejado por acá.</strong><span>Elegí un tramo cuando quieras empezar.</span></div></div>
+        </section>}
+        {followingTodayTasks.length > 0 && <section className="next-legs" aria-label="Siguientes tareas">
           <div className="section-header"><h2><span className="today-next-label-desktop">SIGUIENTES</span><span className="today-next-label-mobile">OTROS TRAMOS</span> <span className="badge">{followingTodayTasks.length}</span></h2></div>
           {taskList(followingTodayTasks, null, null, true)}
-        </section>
+        </section>}
       </section>
       <aside className="horizon-hover-zone" tabIndex={0} aria-label="En el horizonte"><section className="horizon-panel" aria-label="En el horizonte"><div className="horizon-panel-head"><div><span className="horizon-kicker">TUS PRÓXIMOS PASOS</span><h2>En el horizonte <span className="badge">{nextTasks.length}</span></h2><p>Fechas futuras y tareas sin fecha.</p></div><button className="text-button" onClick={() => navigate('next')}>Ver todo <Icon name="arrow" size={14} /></button></div>{taskList(nextTasks.slice(0, 3))}</section></aside>
       {overdueTasks.length > 0 && <section className="projects pending-preview"><div className="section-header"><h2>Lo que quedó pendiente <span className="badge">{overdueTasks.length}</span></h2><button className="text-button" onClick={() => setPendingModalOpen(true)}>Ver pendientes <Icon name="arrow" size={14} /></button></div>{taskList(overdueTasks.slice(0, 3))}</section>}

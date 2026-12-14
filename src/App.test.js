@@ -44,6 +44,62 @@ test('the mobile app opens on Today', () => {
   app.unmount();
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalWidth });
 });
+test('mobile Today shows a single empty state and hides the back arrow at the root', () => {
+  const originalWidth = window.innerWidth;
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
+  const app = render(<App />);
+  expect(app.container.querySelector('.current-leg-empty')).toBeInTheDocument();
+  expect(within(app.container.querySelector('.today-workspace')).getAllByText('Todo despejado por acá.')).toHaveLength(1);
+  expect(app.container.querySelector('.next-legs')).toBeNull();
+  expect(app.container.querySelector('.mobile-appbar [aria-label="Atrás"]')).toBeNull();
+  app.unmount();
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalWidth });
+});
+
+test.each([1, 2, 5])('mobile Today keeps %i tasks in order in dark mode', count => {
+  const originalWidth = window.innerWidth;
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
+  localStorage.setItem('nexo-theme', 'dark');
+  const tasks = Array.from({ length: count }, (_, index) => ({ id: 'today-' + (index + 1), title: 'Tramo ' + (index + 1), projectId: '', date: localToday(), priority: 'none', done: false }));
+  window.nexo.readWorkspace.mockReturnValue({ data: { ...empty(), tasks }, error: '', readOnly: false });
+  const app = render(<App />);
+  expect(app.container.querySelector('.app')).toHaveAttribute('data-theme', 'dark');
+  expect(app.container.querySelector('.current-leg .task-title')).toHaveTextContent('Tramo 1');
+  if (count === 1) {
+    expect(app.container.querySelector('.next-legs')).toBeNull();
+  } else {
+    expect(within(app.container.querySelector('.next-legs')).getByRole('heading', { name: new RegExp('OTROS TRAMOS ' + (count - 1)) })).toBeInTheDocument();
+    expect(app.container.querySelectorAll('.next-legs .task')).toHaveLength(count - 1);
+  }
+  if (count === 2) {
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Completar Tramo 1' }));
+    expect(app.container.querySelector('.current-leg .task-title')).toHaveTextContent('Tramo 2');
+    expect(app.container.querySelector('.next-legs')).toBeNull();
+  }
+  app.unmount();
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalWidth });
+});
+
+test('mobile quick add reveals options on focus and a future date switches to Próximo', async () => {
+  const originalWidth = window.innerWidth;
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
+  const app = render(<App />);
+  const composer = app.container.querySelector('.today-create-content');
+  const input = screen.getByRole('textbox', { name: 'Nueva tarea' });
+  expect(composer).not.toHaveClass('is-expanded');
+  fireEvent.focus(input);
+  expect(composer).toHaveClass('is-expanded');
+  fireEvent.change(screen.getByLabelText('Fecha de la tarea'), { target: { value: '2099-12-31' } });
+  expect(within(app.container.querySelector('.today-create-options')).getByRole('button', { name: 'Próximo' })).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.change(input, { target: { value: 'Preparar el examen' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Sumar tarea' }));
+  await waitFor(() => expect(app.container.querySelector('.app')).toHaveAttribute('data-view', 'next'));
+  expect(screen.getByText('Preparar el examen')).toBeInTheDocument();
+  await waitFor(() => expect(window.nexo.saveWorkspace).toHaveBeenLastCalledWith(expect.objectContaining({ tasks: [expect.objectContaining({ title: 'Preparar el examen', date: '2099-12-31' })] })));
+  app.unmount();
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalWidth });
+});
+
 test('Crear can save a task for Próximo', async () => {
   render(<App />);
   fireEvent.click(mainNavigation().getByRole('button', { name: 'Crear' }));
