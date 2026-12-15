@@ -11,6 +11,20 @@ Tramo es un gestor de tareas y proyectos ("Tu día, en orden.") para personas qu
 
 La interfaz vive en `src/` (React 19 + Create React App). Electron es solo el contenedor: `electron/preload.cjs` expone `window.nexo`, y en el navegador `src/webBridge.js` lo reemplaza si no existe. **Todo cambio de interfaz tiene que funcionar en los dos entornos.**
 
+## Ciclo de vida: Tramo dev → Tramo web → Tramo móvil
+
+Tramo se trabaja en tres etapas que comparten casi todo el código (`src/`):
+
+1. **Tramo dev (primero).** Acá se hace toda mejora o implementación general: funciones nuevas, cambios de diseño, arreglos. Es la app de escritorio, **tiene versiones** y se corre desde la terminal con `npm run dev`. Al final de todo, Gonza genera el instalador (`npm run dist`) desde esta etapa; por eso las versiones (`package.json`, `src/release.js`) y el instalador viven acá.
+2. **Tramo web y Tramo móvil (después).** Todo lo que pasa en Tramo dev se vuelca a web y móvil, así los tres códigos quedan casi iguales. Ahí se hace el **preview**: son cambios en commits que se revisan antes de publicar (la web en `/web/`, el móvil como PWA).
+3. **Un solo sentido:** el flujo va de dev hacia web/móvil. Lo que es propio de web o de móvil (PWA, service worker, barra inferior móvil, estilos de pantallas chicas) se hace en esa etapa y no vuelve a dev.
+
+Reglas para Claude:
+- **Antes de empezar, identificá la etapa del pedido.** Mejora o implementación general → primero Tramo dev. Ajuste propio de web o móvil → esa etapa. Si el pedido no lo aclara, **preguntá**.
+- **Mantené el código casi igual entre etapas.** No hagas dos versiones de la misma función. Si algo es solo de web o de móvil, aislalo (con `isMobileViewport`, `src/webBridge.js` o CSS dentro de `@media`) para que lo común se pueda volcar sin conflictos.
+- **No cambies versiones ni armes instaladores** (`npm run dist`) sin que Gonza lo pida.
+- **Dónde vive cada etapa:** este repo, en la rama `codex/tramo-1.10-mobile-preview`, es el **preview de web/móvil**. Dónde está Tramo dev (carpeta o rama): **a completar por Gonza**. Hasta que esté completado, preguntá antes de cambiar de carpeta o de rama.
+
 ## Comandos
 
 | Comando | Para qué |
@@ -31,7 +45,7 @@ Antes de dar algo por terminado: `npm test`, `npm run test:storage` y la prueba 
 Rama de producción: `main`. Build: `npm run build:web`. Salida: `dist`. Directorio raíz: vacío. **Un push a `main` publica el sitio.**
 
 **Cómo se reparte el trabajo (sprint del jueves):**
-- **Claude trabaja solo en la rama de preview, `codex/tramo-1.10-mobile-preview`.** No cambia de rama ni crea otras sin que se pida, y no toca `main`.
+- **Claude trabaja solo en la rama de preview (web/móvil), `codex/tramo-1.10-mobile-preview`; las mejoras generales empiezan en Tramo dev (ver "Ciclo de vida").** No cambia de rama ni crea otras sin que se pida, y no toca `main`.
 - **Gonza maneja todos los push y el pase a `main`.** Claude no hace `git push`, no abre pull requests ni mergea. Cuando termina un cambio, deja los archivos listos y avisa qué tocó para que Gonza lo revise y lo suba.
 - **Commits:** solo cuando Gonza los pida. Si se piden, van en la rama de preview, con mensajes claros en español.
 
