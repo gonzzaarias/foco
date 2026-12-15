@@ -46,8 +46,8 @@ Rama de producción: `main`. Build: `npm run build:web`. Salida: `dist`. Directo
 
 **Cómo se reparte el trabajo (sprint del jueves):**
 - **Claude trabaja solo en la rama de preview (web/móvil), `codex/tramo-1.10-mobile-preview`; las mejoras generales empiezan en Tramo dev (ver "Ciclo de vida").** No cambia de rama ni crea otras sin que se pida, y no toca `main`.
-- **Gonza maneja todos los push y el pase a `main`.** Claude no hace `git push`, no abre pull requests ni mergea. Cuando termina un cambio, deja los archivos listos y avisa qué tocó para que Gonza lo revise y lo suba.
-- **Commits:** solo cuando Gonza los pida. Si se piden, van en la rama de preview, con mensajes claros en español.
+- **Gonza maneja todos los push y el pase a `main`.** Claude no hace `git push`, no abre pull requests ni mergea. Cuando termina un cambio, lo commitea y avisa qué tocó para que Gonza lo revise y lo suba.
+- **Commits: los hace Claude**, en la rama de preview, con mensajes claros en español. Cada cambio terminado se commitea (nada de mezclar temas en un mismo commit). **El push lo hace siempre Gonza.**
 
 `WEB.md` describe un flujo viejo (carpeta `site/`, `copy-web-to-site.cjs`). **Está desactualizado**: hoy se usa `build:web` y `copy-web-to-root.cjs`. Si se toca ese flujo, actualizá también `WEB.md`.
 
@@ -96,4 +96,4 @@ Si algo del prototipo choca con la app real (por ejemplo, la tipografía de text
 - **Contraste:** el texto debe cumplir 4,5:1 en cada aspecto. Corré la auditoría después de tocar colores.
 - **No subas instaladores:** `release*/`, `build/`, `dist/` y `node_modules/` están ignorados; un push con instaladores falla por tamaño.
 - **Tests:** si agregás una función, agregá su test. Los tests de vistas con `lazy` necesitan `findBy…` con un `timeout` mayor a 1 s.
-- **Cambios que afectan a otros:** el push, el pase a `main` y publicar son siempre de Gonza. Los commits y el borrado de archivos se hacen solo cuando se piden.
+- **Cambios que afectan a otros:** el push, el pase a `main` y publicar son siempre de Gonza. Los commits los hace Claude; el borrado de archivos solo cuando se pide.
