@@ -23,7 +23,7 @@ Reglas para Claude:
 - **Antes de empezar, identificá la etapa del pedido.** Mejora o implementación general → primero Tramo dev. Ajuste propio de web o móvil → esa etapa. Si el pedido no lo aclara, **preguntá**.
 - **Mantené el código casi igual entre etapas.** No hagas dos versiones de la misma función. Si algo es solo de web o de móvil, aislalo (con `isMobileViewport`, `src/webBridge.js` o CSS dentro de `@media`) para que lo común se pueda volcar sin conflictos.
 - **No cambies versiones ni armes instaladores** (`npm run dist`) sin que Gonza lo pida.
-- **Dónde vive cada etapa:** este repo, en la rama `codex/tramo-1.10-mobile-preview`, es el **preview de web/móvil**. Dónde está Tramo dev (carpeta o rama): **a completar por Gonza**. Hasta que esté completado, preguntá antes de cambiar de carpeta o de rama.
+- **Dónde vive cada etapa:** este repo, en la rama `codex/tramo-1.10-mobile-preview`, es el **preview de web/móvil**. **Tramo dev** es una aplicación independiente, fuera de este repo y sin repositorio propio: `C:\Users\Usuario\Documents\ChatGPT\FOCO 💡\nexo-desktop` (se corre con `npm run dev`). Ahí no se hacen commits; los cambios se vuelcan a este repo copiándolos o con un parche. Antes de cambiar de carpeta, avisá cuál estás tocando.
 
 ## Comandos
 
