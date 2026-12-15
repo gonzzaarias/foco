@@ -1475,3 +1475,140 @@ body {
         display: none;
     }
 }
+
+
+/* ==========================================================================
+   Tramo en celular (sección al final de la portada)
+   ========================================================================== */
+.mobile-promo {
+    padding-block: clamp(3.5rem, 7vw, 5.5rem) clamp(3rem, 6vw, 5rem);
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: clamp(2rem, 5vw, 4.5rem);
+    align-items: center;
+}
+
+.mobile-promo-copy .eyebrow {
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 0.85rem;
+}
+
+.mobile-promo-copy h2 {
+    margin: 0 0 1rem;
+    font-size: clamp(2rem, 3.8vw, 2.85rem);
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -0.035em;
+}
+
+.mobile-promo-copy h2 span {
+    color: var(--ink-soft);
+}
+
+.mobile-promo-copy > p {
+    margin: 0 0 1.4rem;
+    font-size: 0.98rem;
+    line-height: 1.65;
+    color: var(--ink-soft);
+    max-width: 52ch;
+}
+
+.mobile-steps {
+    list-style: none;
+    counter-reset: step;
+    margin: 0 0 1.7rem;
+    padding: 0;
+    display: grid;
+    gap: 0.75rem;
+    max-width: 52ch;
+}
+
+.mobile-steps li {
+    counter-increment: step;
+    display: grid;
+    grid-template-columns: 1.75rem 1fr;
+    gap: 0.8rem;
+    align-items: start;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    color: var(--ink-soft);
+}
+
+.mobile-steps li::before {
+    content: counter(step);
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    background-color: var(--accent-soft);
+    color: var(--accent);
+    font-size: 0.78rem;
+    font-weight: 800;
+}
+
+.mobile-steps b {
+    color: var(--ink);
+    font-weight: 700;
+}
+
+.mobile-promo-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.9rem 1.1rem;
+    margin-bottom: 1.2rem;
+}
+
+.mobile-promo-copy > .mobile-promo-note {
+    margin: 0;
+    font-size: 0.82rem;
+    line-height: 1.55;
+    color: var(--ink-muted);
+    max-width: 52ch;
+}
+
+.mobile-promo-art {
+    display: flex;
+    justify-content: center;
+}
+
+.phone-frame {
+    width: min(264px, 72vw);
+    aspect-ratio: 390 / 844;
+    border: 9px solid var(--ink);
+    border-radius: 2.6rem;
+    background-color: var(--surface);
+    overflow: hidden;
+    box-shadow: var(--shadow-window);
+}
+
+.phone-frame img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top;
+}
+
+@media (max-width: 960px) {
+    .mobile-promo {
+        grid-template-columns: 1fr;
+    }
+    .mobile-promo-art {
+        padding-top: 0.5rem;
+    }
+}
+
+@media (max-width: 640px) {
+    .mobile-promo-actions .button {
+        width: 100%;
+    }
+    /* En el celular el dibujo de un teléfono sobra: lo importante es el botón */
+    .mobile-promo-art {
+        display: none;
+    }
+}

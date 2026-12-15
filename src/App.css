@@ -2197,6 +2197,7 @@ kbd {
 }
 
 @media (max-width: 700px) {
+  .app[data-view="next"] .next-create-composer { display: block; }
   .learning-progress-heading {
     align-items: flex-start;
     flex-direction: column;
@@ -4374,3 +4375,328 @@ header h1 { font-size: 38px; font-weight: 800; letter-spacing: -.03em; line-heig
 @media (prefers-reduced-motion: reduce) {
   .project-task-reorder .task-project-draggable { transition-duration: .01ms; }
 }
+
+/* Tramo 1.10 · composer móvil progresivo y jerarquía de estados */
+@media (max-width: 700px) {
+  .app[data-view="today"] .today-create-content:not(.is-expanded) .today-date-picker,
+  .app[data-view="today"] .today-create-content:not(.is-expanded) .today-create-options {
+    display: none !important;
+  }
+  .app[data-view="today"] .today-create-content.is-expanded .today-date-picker,
+  .app[data-view="today"] .today-create-content.is-expanded .today-create-options {
+    display: inline-flex;
+  }
+  .app[data-view="today"] .today-create-content.is-expanded .today-create-options {
+    display: flex;
+    margin: 8px 0 0 31px;
+  }
+  .app[data-view="today"] .today-inputbar .today-date-picker input::-webkit-calendar-picker-indicator {
+    opacity: 0;
+  }
+  .app[data-view="today"] .today-inputbar .today-date-picker input::-webkit-clear-button,
+  .app[data-view="today"] .today-inputbar .today-date-picker input::-webkit-inner-spin-button {
+    display: none;
+  }
+  .app[data-view="today"] .today-create-content.is-expanded .today-inputbar {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr) 40px;
+    grid-template-rows: 40px 36px;
+    gap: 6px 8px;
+    padding: 7px 7px 8px 13px;
+  }
+  .app[data-view="today"] .today-create-content.is-expanded .today-inputbar > svg {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: center;
+  }
+  .app[data-view="today"] .today-create-content.is-expanded .today-inputbar > input,
+  .app[data-view="today"] .today-create-content.is-expanded .today-inputbar > textarea {
+    grid-column: 2;
+    grid-row: 1;
+    width: 100%;
+    min-width: 0;
+  }
+  .app[data-view="today"] .today-create-content.is-expanded .today-inputbar .today-date-picker {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: start;
+    min-height: 34px;
+    margin: 0;
+  }
+  .app[data-view="today"] .today-create-content.is-expanded .today-inputbar .today-date-picker input {
+    width: 112px;
+  }
+  .app[data-view="today"] .today-create-content.is-expanded .today-inputbar .create-submit {
+    grid-column: 3;
+    grid-row: 1;
+    align-self: center;
+  }
+  .app[data-view="today"][data-theme="dark"] .current-leg .task {
+    border-color: rgba(110, 231, 183, .34);
+    background: linear-gradient(145deg, rgba(35, 51, 42, .98), rgba(24, 33, 28, .96));
+    box-shadow: 0 12px 28px rgba(0, 0, 0, .22), inset 0 1px 0 rgba(255, 255, 255, .055);
+  }
+  .app[data-view="today"][data-theme="dark"] .next-legs .task {
+    border-color: rgba(244, 244, 245, .19);
+    background: #1d2621;
+    box-shadow: 0 5px 16px rgba(0, 0, 0, .14);
+  }
+  .app[data-view="today"][data-theme="dark"] .current-leg-empty {
+    border-color: #526158;
+    background: linear-gradient(145deg, #202a24, #1b231e);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04), 0 10px 24px rgba(0, 0, 0, .12);
+  }
+}
+
+@media (max-width: 700px) {
+  .app .zoom-preference { display: none !important; }
+}
+
+/* Pulido del boceto móvil: bienvenida, creación accesible y navegación compacta. */
+.today-options-trigger { display: none; }
+.create-date-picker { display: none; align-items: center; gap: 8px; width: max-content; min-height: 40px; margin-top: 12px; padding: 0 11px; border: 1px solid var(--ui-border); border-radius: 13px; background: var(--ui-surface); color: var(--ui-muted); font-size: 12px; }
+.create-date-picker input { min-height: 34px; border: 0; background: transparent; color: var(--ui-text); font: inherit; }
+@media (max-width: 700px) {
+  .app > .main > .topline { background: var(--ui-bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .app[data-view="today"] > .main > header { display: block; margin: 8px 0 17px; }
+  .app[data-view="today"] > .main > header .header-row { display: block; }
+  .app[data-view="today"] > .main > header .date { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 11px; text-transform: capitalize; }
+  .app[data-view="today"] .today-slogan-inline { color: var(--ui-muted); font-size: 9px; }
+  .app[data-view="today"] > .main > header h1 { margin: 0 0 5px; font-size: clamp(34px, 9vw, 42px); line-height: 1.02; }
+  .app[data-view="today"] > .main > header p { margin: 0; color: var(--ui-muted); font-size: 14px; }
+  .app[data-view="today"] .today-header-tools { display: none; }
+  .app[data-view="today"] .today-composer-row,
+  .app[data-view="next"] .today-composer-row { margin: 0 0 13px; }
+  .app[data-view="next"] .today-create-content { width: 100%; }
+  .app[data-view="next"] .today-create-content .create-artwork { margin: 0; }
+  .app[data-view="next"] .today-inputbar { min-height: 54px; flex-wrap: nowrap; gap: 9px; padding: 5px 6px 5px 14px; border: 1px solid var(--ui-border); border-radius: 17px; background: var(--ui-surface); box-shadow: 0 5px 14px rgba(35, 48, 39, .035); }
+  .app[data-view="next"] .today-inputbar > input { flex: 1 1 auto; min-width: 0; height: 42px; font-size: 14px; }
+  .app[data-view="next"] .today-inputbar .create-submit { flex: 0 0 40px; width: 40px; height: 40px; margin: 0; border-radius: 50%; }
+  .app[data-view="next"] .today-create-options { display: none; }
+  .app[data-view="next"] .today-create-content.is-expanded .today-create-options { display: flex; margin: 8px 0 0 31px; }
+  .app[data-view="today"] .today-inputbar .today-options-trigger,
+  .app[data-view="next"] .today-inputbar .today-options-trigger { display: grid; width: 36px; height: 36px; flex: 0 0 36px; place-items: center; padding: 0; border: 1px solid var(--ui-border); border-radius: 50%; background: var(--ui-panel); color: var(--ui-muted); }
+  .app[data-view="today"] .today-create-content:not(.is-expanded) .today-date-picker,
+  .app[data-view="today"] .today-create-content:not(.is-expanded) .today-create-options,
+  .app[data-view="next"] .today-create-content:not(.is-expanded) .today-date-picker,
+  .app[data-view="next"] .today-create-content:not(.is-expanded) .today-create-options { display: none !important; }
+  .app[data-view="today"] .today-create-content.is-expanded .today-date-picker,
+  .app[data-view="next"] .today-create-content.is-expanded .today-date-picker { display: inline-flex; }
+  .app[data-view="today"] .today-create-content.is-expanded .today-inputbar,
+  .app[data-view="next"] .today-create-content.is-expanded .today-inputbar { display: grid; grid-template-columns: 22px minmax(0,1fr) 36px 40px; grid-template-rows: 40px 36px; gap: 6px 6px; padding: 7px 7px 8px 13px; }
+  .app[data-view="today"] .today-create-content.is-expanded .today-inputbar > svg,
+  .app[data-view="next"] .today-create-content.is-expanded .today-inputbar > svg { grid-column: 1; grid-row: 1; align-self: center; }
+  .app[data-view="today"] .today-create-content.is-expanded .today-inputbar > input,
+  .app[data-view="next"] .today-create-content.is-expanded .today-inputbar > input { grid-column: 2; grid-row: 1; width: 100%; min-width: 0; }
+  .app[data-view="today"] .today-create-content.is-expanded .today-inputbar .today-date-picker,
+  .app[data-view="next"] .today-create-content.is-expanded .today-inputbar .today-date-picker { grid-column: 2 / 4; grid-row: 2; justify-self: start; min-height: 34px; margin: 0; }
+  .app[data-view="today"] .today-create-content.is-expanded .today-inputbar .today-date-picker input,
+  .app[data-view="next"] .today-create-content.is-expanded .today-inputbar .today-date-picker input { width: 112px; }
+  .app[data-view="today"] .today-create-content.is-expanded .today-inputbar .today-options-trigger,
+  .app[data-view="next"] .today-create-content.is-expanded .today-inputbar .today-options-trigger { grid-column: 3; grid-row: 1; }
+  .app[data-view="today"] .today-create-content.is-expanded .today-inputbar .create-submit,
+  .app[data-view="next"] .today-create-content.is-expanded .today-inputbar .create-submit { grid-column: 4; grid-row: 1; align-self: center; }
+  .app[data-view="today"] .today-create-content.is-expanded .today-create-options { display: flex; margin: 8px 0 0 31px; }
+  .app[data-view="today"] .today-inputbar .today-date-picker input::-webkit-calendar-picker-indicator,
+  .app[data-view="next"] .today-inputbar .today-date-picker input::-webkit-calendar-picker-indicator { opacity: 0; }
+  .app[data-view="create"] .create-date-picker { display: flex; width: 100%; justify-content: space-between; margin-top: 12px; }
+  .app[data-view="create"] .create-date-picker input { width: 145px; }
+  .app[data-view="create"] .create-inputbar .create-submit { min-width: 40px; min-height: 40px; padding-inline: 11px; }
+  .app[data-view="create"] .mobile-create-submit-label { font-size: 11px; }
+  .mobile-nav-item { gap: 0; }
+  .mobile-nav-label { margin-top: 1px; }
+  .mobile-nav-create.active { width: auto; min-width: 48px; height: auto; min-height: 48px; flex-direction: column; gap: 0; padding: 3px 7px; border-radius: 24px; }
+  .mobile-nav-create.active .mobile-nav-label { color: #14221a; }
+}
+@media (min-width: 701px) {
+  .app[data-view="next"] .next-create-composer { display: none; }
+}
+@media (max-width: 700px) {
+  /* El encabezado comparte el fondo real de la app; Inicio necesita menos aire arriba. */
+  .app > .main > .topline { background: var(--ui-sky, var(--ui-bg)); }
+  .app[data-view="today"] > .main > .topline { margin-bottom: 4px; }
+  /* La búsqueda queda en su propia fila, a todo el ancho del móvil. */
+  .app[data-view="projects"] .projects .section-header { grid-template-columns: minmax(0, 1fr); }
+  .app[data-view="projects"] .projects .section-header > .search { grid-column: 1 / -1; width: 100%; }
+  /* Campo, fecha y acción se leen como controles separados y más compactos. */
+  .app:is([data-view="today"],[data-view="next"]) .today-inputbar {
+    display: grid; grid-template-columns: 18px minmax(0,1fr) auto 40px; align-items: center;
+    gap: 7px; min-height: 54px; padding: 0; border: 0; border-radius: 0;
+    background: transparent; box-shadow: none;
+  }
+  .app:is([data-view="today"],[data-view="next"]) .today-inputbar > svg { width:18px; color:var(--ui-muted); }
+  .app:is([data-view="today"],[data-view="next"]) .today-inputbar > input {
+    width:100%; min-width:0; height:46px; padding:0 11px; border:1px solid var(--ui-border);
+    border-radius:14px; background:var(--ui-surface); font-size:13px;
+  }
+  .app:is([data-view="today"],[data-view="next"]) .today-date-picker {
+    display:inline-flex !important; align-items:center; justify-content:center; gap:4px;
+    min-height:40px; margin:0; padding:0 7px; border:1px solid var(--ui-border);
+    border-radius:12px; background:var(--ui-surface);
+  }
+  .app:is([data-view="today"],[data-view="next"]) .today-date-picker input { width:88px; font-size:10px; }
+  .app:is([data-view="today"],[data-view="next"]) .today-options-trigger { display:none !important; }
+  .app:is([data-view="today"],[data-view="next"]) .today-inputbar .create-submit {
+    display:grid; width:40px; height:40px; min-height:40px; place-items:center; margin:0;
+    border-radius:50%; background:var(--ui-accent); color:var(--ui-on-accent,#fff);
+  }
+  .mobile-nav-item.active:not(.mobile-nav-create) { width:max-content; flex-direction:row; gap:6px; padding:0 11px; }
+  .mobile-nav-label { margin:0; }
+  .mobile-nav-create.active { width:max-content; flex-direction:row; gap:5px; padding:0 10px; border-radius:999px; }
+  .mobile-nav-create.active .mobile-nav-label { color:#14221a; }
+}
+
+/* ==========================================================================
+   Móvil · Hoy y barra inferior, según el boceto (tarjetas blancas, tabs de 3, campo con botón sólido)
+   ========================================================================== */
+.mobile-appbar-spacer, .mobile-current-hint, .mobile-leg-extra { display: none; }
+@media (max-width: 700px) {
+  .mobile-appbar-spacer { display: block; width: 40px; height: 40px; }
+  .app > .main > .topline { border-bottom-color: transparent; }
+  .mobile-wordmark { font-size: 22px; font-weight: 800; letter-spacing: -.045em; }
+
+  .mobile-day-switch { grid-template-columns: repeat(3, 1fr); border: 0; background: color-mix(in srgb, var(--ui-text) 7%, transparent); }
+  .mobile-day-switch button { font-size: 13px; font-weight: 700; }
+  .mobile-day-switch button.active { background: var(--ui-solid, #fff); color: var(--ui-text); box-shadow: 0 2px 8px rgba(23, 28, 25, .08); }
+
+  .app[data-view="today"] .today-inputbar { min-height: 60px; padding: 6px 8px 6px 16px; border-radius: 20px; background: var(--ui-solid, #fff); box-shadow: 0 6px 20px rgba(23, 28, 25, .05); }
+  .app[data-view="today"] .today-inputbar > input { font-size: 15px; }
+  .app[data-view="today"] .today-inputbar .create-submit { flex-basis: 46px; width: 46px; height: 46px; border-radius: 15px; background: var(--ui-accent); color: var(--ui-on-accent); opacity: 1; }
+  .app[data-view="today"] .today-inputbar .create-submit:disabled { opacity: .72; }
+
+  .app[data-view="today"] .current-leg .task { grid-template-columns: 30px minmax(0, 1fr) 30px; padding: 20px 18px 18px; border-radius: 26px; background: var(--ui-solid, #fff); box-shadow: 0 12px 32px rgba(23, 28, 25, .07); }
+  .app[data-view="today"] .current-leg .task > input[type="checkbox"] { width: 26px; height: 26px; border-radius: 9px; }
+  .app[data-view="today"] .current-leg .task-title { font-size: 22px; font-weight: 800; letter-spacing: -.04em; }
+  .app[data-view="today"] .current-leg .task-copy small { gap: 8px; margin-top: 12px; }
+  .app[data-view="today"] .current-leg .task-copy small .task-category-dot,
+  .app[data-view="today"] .current-leg .task-copy small .separator { display: none; }
+  .app[data-view="today"] .current-leg .task-copy small .task-project-name { padding: 4px 11px; border-radius: 999px; background: color-mix(in srgb, var(--ui-text) 7%, transparent); color: var(--ui-text); font-weight: 600; }
+  .app[data-view="today"] .current-leg .mobile-current-status { background: color-mix(in srgb, #688B73 20%, transparent); color: var(--ui-accent); font-weight: 700; }
+  .app[data-view="today"] .current-leg .mobile-leg-extra { display: block; grid-column: 1 / -1; }
+  .mobile-current-hint { display: block; margin: 8px 0 0; color: var(--ui-muted); font-size: 14px; line-height: 1.45; }
+  .mobile-leg-progress { display: grid; gap: 8px; margin-top: 16px; }
+  .mobile-leg-count { justify-self: end; color: var(--ui-text); font-size: 13px; font-weight: 700; }
+  .mobile-leg-segments { display: flex; gap: 6px; }
+  .mobile-leg-segments i { flex: 1; height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--ui-text) 10%, transparent); }
+  .mobile-leg-segments i.done { background: color-mix(in srgb, var(--ui-accent) 38%, var(--ui-solid, #fff)); }
+  .mobile-leg-segments i.current { background: var(--ui-accent); }
+
+  .app[data-view="today"] .next-legs .task { border-radius: 22px; background: var(--ui-solid, #fff); box-shadow: 0 6px 18px rgba(23, 28, 25, .05); }
+  .app[data-view="today"] .next-legs .task > input[type="checkbox"] { border-radius: 8px; }
+  .app[data-view="today"] .next-legs .task-title { font-size: 16px; font-weight: 700; }
+
+  /* Barra inferior: «Crear» nunca muestra etiqueta y «Agenda» entra sin tapar al Perfil */
+  .mobile-nav-create .mobile-nav-label { display: none; }
+  .mobile-nav-create.active { width: 48px; min-width: 48px; padding: 0; border-radius: 50%; flex-direction: column; gap: 0; }
+}
+
+@media (max-width: 700px) {
+  /* Encabezado de cada sección: el ícono queda a la derecha del título, como en el boceto */
+  .app > .main > header .header-row { flex-wrap: nowrap; align-items: flex-start; }
+  .app > .main > header .header-row > div:first-child { flex: 1 1 auto; min-width: 0; }
+  .app > .main > header .header-symbol { flex: none; width: 64px; height: 64px; }
+  /* Calendario: título y flechas en la misma fila; la carpeta debajo */
+  .calendar-toolbar h2 { flex: 1 1 auto; font-size: 24px; }
+  .calendar-nav .secondary { min-height: 40px; padding: 6px 11px; }
+  .calendar-filter { order: 3; flex-basis: 100%; }
+  /* Barra inferior: la píldora del ítem activo no toca al vecino */
+  .mobile-nav-item.active:not(.mobile-nav-create) { gap: 5px; padding: 0 9px; }
+}
+
+/* ==========================================================================
+   Móvil · ajuste fino contra el boceto (medido a 390 px; todo escala con el ancho)
+   1) fondo y encabezado del mismo color  2) barra inferior sin superposición
+   3) escala de textos responsive  4) Crear y botón Guardar
+   ========================================================================== */
+@media (max-width: 700px) {
+  .app {
+    --m-wordmark: clamp(17px, 5.13vw, 20px);
+    --m-h1: clamp(24px, 7.7vw, 30px);
+    --m-h2: clamp(21px, 6.67vw, 26px);
+    --m-title: clamp(17px, 5.13vw, 20px);
+    --m-body: clamp(13px, 3.6vw, 14px);
+    background: var(--ui-bg);
+  }
+  /* 1) El encabezado ya no pinta su propio degradado: es del mismo color que la página */
+  .app > .main > .topline { background: var(--ui-bg); border-bottom: 0; backdrop-filter: none; }
+  .mobile-wordmark { font-size: var(--m-wordmark); font-weight: 800; }
+
+  /* 2) Barra inferior: filas que reparten el ancho, el ítem activo se achica antes de pisar a otro */
+  .mobile-bottom-nav { display: flex; grid-template-columns: none; align-items: center; justify-content: space-between; gap: 4px; left: 16px; right: 16px; max-width: 360px; min-height: 60px; margin-inline: auto; padding: 8px 10px; }
+  .mobile-nav-item { flex: 0 0 auto; flex-direction: row; justify-content: center; gap: 6px; min-width: 40px; min-height: 44px; height: 44px; padding: 0 10px; }
+  .mobile-nav-icon { width: 20px; height: 20px; }
+  .mobile-nav-item.active:not(.mobile-nav-create) { flex: 0 1 auto; width: auto; min-width: 0; padding: 0 12px; overflow: hidden; }
+  .mobile-nav-label { max-width: none; margin: 0; font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+  .mobile-nav-create, .mobile-nav-create.active { flex: 0 0 44px; width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; }
+  .mobile-nav-create .mobile-nav-icon { width: 100%; height: 100%; }
+  .mobile-nav-create .mobile-nav-label { display: none; }
+
+  /* 3) Escala de textos (valores del boceto a 390 px) */
+  .app > .main > header h1 { font-size: var(--m-h1); font-weight: 800; letter-spacing: -.04em; }
+  .app > .main > header p { font-size: var(--m-body); }
+  .app > .main > header .date { font-size: 12px; font-weight: 500; }
+  .mobile-day-switch button, .projects-modes button { font-size: 12px; font-weight: 600; }
+  .app[data-view="today"] .today-workspace .section-header h2 { font-size: 11px; font-weight: 700; }
+  .app[data-view="today"] .current-leg .task-title { font-size: var(--m-title); }
+  .mobile-current-hint { font-size: 12px; }
+  .mobile-leg-count { font-size: 12px; font-weight: 600; }
+  .app[data-view="today"] .current-leg .mobile-current-status { font-size: 12px; font-weight: 600; }
+  .app[data-view="today"] .current-leg .task-copy small, .app[data-view="today"] .next-legs .task-copy small { font-size: 12px; }
+  .app[data-view="today"] .task-make-current { font-size: 12px; font-weight: 600; }
+  .folder-card h3 { font-size: 18px; font-weight: 700; }
+  .folder-card .folder-meta, .folder-card p { font-size: 12px; }
+  .calendar-toolbar h2, .calendar-month-title { font-size: var(--m-title); font-weight: 700; }
+  .app[data-view="calendar"] .calendar-weekday { font-size: 11px; font-weight: 700; }
+  .app[data-view="calendar"] .calendar-day { font-size: 12px; font-weight: 700; }
+
+  /* 4) Crear: textos como el boceto y botón Guardar sólido con flecha hacia arriba */
+  .app[data-view="create"] .create-mobile-intro h2 { font-size: var(--m-h2); font-weight: 800; letter-spacing: -.04em; }
+  .app[data-view="create"] .create-mobile-intro p { font-size: 12px; }
+  .app[data-view="create"] .create-mobile-intro > span { font-size: 12px; font-weight: 600; }
+  .app[data-view="create"] .create-option { font-size: 12px; font-weight: 500; }
+  .app[data-view="create"] .mobile-create-ideas > span { font-size: 11px; font-weight: 700; }
+  .app[data-view="create"] .mobile-create-ideas button { font-size: 12px; font-weight: 500; }
+  .app[data-view="create"] .create-inputbar { min-width: 0; max-width: 100%; }
+  .app[data-view="create"] .create-inputbar .create-submit { flex: 0 0 auto; background: var(--ui-accent); color: var(--ui-on-accent, #fff); opacity: 1; }
+  .app[data-view="create"] .create-inputbar .create-submit:disabled { opacity: .72; }
+  .app[data-view="create"] .mobile-create-submit-label { font-size: 12px; font-weight: 600; }
+  .app[data-view="create"] .create-inputbar .create-submit svg,
+  .app:is([data-view="today"],[data-view="next"]) .today-inputbar .create-submit svg { transform: rotate(-90deg); }
+  .app:is([data-view="today"],[data-view="next"]) .today-inputbar:focus-within,
+  .app[data-view="create"] .create-inputbar:focus-within { border-color: var(--ui-accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ui-accent) 28%, transparent); }
+}
+@media (max-width: 340px) {
+  .mobile-bottom-nav { gap: 2px; padding: 8px 6px; }
+  .mobile-nav-item { min-width: 36px; padding: 0 8px; }
+  .mobile-nav-item.active:not(.mobile-nav-create) { padding: 0 10px; }
+  .mobile-nav-label { font-size: 11px; }
+}
+
+@media (max-width: 700px) {
+  /* Crear: sin doble margen, y el campo puede achicarse hasta el ancho real de la pantalla */
+  .app[data-view="create"] .create-screen { padding-inline: 0; }
+  .app[data-view="create"] .create-art-stage { display: block; }
+  .app[data-view="create"] .create-art-content { width: 100%; min-width: 0; box-sizing: border-box; }
+}
+
+@media (max-width: 700px) {
+  /* Un solo fondo liso en todas las pantallas (el gris claro del boceto en Natural), y el encabezado del mismo color */
+  .app { --m-bg: var(--ui-bg); }
+  .app[data-theme="natural"] { --m-bg: #F3F4F1; }
+  .app, .app > .main { background: var(--m-bg); }
+  .app > .main > .topline { background: var(--m-bg); }
+  /* Hoy tenía 22 px de aire arriba y 18 px a los costados; ahora igual que las demás pantallas */
+  .app[data-view="today"] .main { padding: 0 16px 28px; }
+  .app[data-view="create"] .create-inputbar .create-submit:disabled { opacity: .9; }
+  .app:is([data-view="today"],[data-view="next"]) .today-inputbar .create-submit:disabled { opacity: .9; }
+}
+
+@media (max-width: 700px) {
+  /* Campo de Hoy/Próximo: sin la fecha ni las opciones (ocultas) la grilla tiene 3 columnas, no 4;
+     así el botón queda pegado al borde derecho y no sobra un hueco vacío */
+  .app:is([data-view="today"],[data-view="next"]) .today-create-content:not(.is-expanded) .today-inputbar { grid-template-columns: 18px minmax(0, 1fr) auto; column-gap: 10px; padding: 6px 8px 6px 16px; }
+}
+
+/* Configuración · instalar Tramo como app */
+.install-preference { margin-bottom: 22px; padding-bottom: 22px; border-bottom: 1px solid var(--ui-border); }
+.install-preference .primary { margin-top: 4px; }
