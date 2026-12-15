@@ -8,11 +8,10 @@ import { TramoMark, Wordmark, TramoIntro } from './TramoMark';
 
 // Las vistas secundarias se descargan al abrirse. Pomodoro queda fuera de esta
 // lista porque su temporizador debe continuar activo al navegar por Tramo.
-const Files = lazy(() => import('./Files'));
-const SavedLink = lazy(() => import('./SavedLink'));
 const Guide = lazy(() => import('./Guide'));
 const Learning = lazy(() => import('./Learning'));
-const ProjectNotes = lazy(() => import('./ProjectNotes'));
+const SavedLink = lazy(() => import('./SavedLink'));
+const ProjectOverview = lazy(() => import('./ProjectOverview'));
 const Welcome = lazy(() => import('./Onboarding').then(module => ({ default: module.Welcome })));
 const WhatsNew = lazy(() => import('./Onboarding').then(module => ({ default: module.WhatsNew })));
 const IdeasView = lazy(() => import('./IdeasView'));
@@ -199,12 +198,7 @@ function App() {
   const [introOpen, setIntroOpen] = useState(() => previewIntro || localStorage.getItem(INTRO_KEY) !== today());
   const [draft, setDraft] = useState({});
   const [quick, setQuick] = useState('');
-  const [projectTaskInput, setProjectTaskInput] = useState('');
-  const [projectCreateMode, setProjectCreateMode] = useState('single');
-  const [projectBulkText, setProjectBulkText] = useState('');
-  const [projectBulkPreview, setProjectBulkPreview] = useState([]);
-  const [projectBulkPrepared, setProjectBulkPrepared] = useState(false);
-  const [projectBulkError, setProjectBulkError] = useState('');
+  const [subfolderFilter, setSubfolderFilter] = useState(null);
   const [createMode, setCreateMode] = useState('single');
   const [bulkText, setBulkText] = useState('');
   const [bulkPreview, setBulkPreview] = useState([]);
@@ -362,7 +356,7 @@ function App() {
   useEffect(() => { localStorage.setItem('nexo-pomodoro-enabled', String(pomodoroEnabled)); }, [pomodoroEnabled]);
   useEffect(() => { localStorage.setItem('nexo-classes-enabled', String(classesEnabled)); }, [classesEnabled]);
   useEffect(() => { localStorage.setItem('foco-bulk-tasks-enabled', String(bulkTasksEnabled)); }, [bulkTasksEnabled]);
-  useEffect(() => { setProjectTaskInput(''); }, [selected]);
+  useEffect(() => { setSubfolderFilter(null); }, [selected]);
   useEffect(() => {
     if (loaded.readOnly) return;
     try {
@@ -371,7 +365,6 @@ function App() {
     } catch { setStorageError('No se pudieron guardar los cambios. Revisá el espacio disponible en tu equipo.'); }
   }, [data, loaded.error, loaded.readOnly]);
   const project = data.projects.find(p => p.id === selected);
-  const pending = data.tasks.filter(t => !t.done);
   const overdueTasks = data.tasks.filter(t => !t.done && t.date && t.date < today());
   const todayTasks = data.tasks.filter(t => !t.done && t.date === today());
   const datedTodayTasks = data.tasks.filter(t => t.date === today());
@@ -733,7 +726,7 @@ function App() {
     if (modal === 'project' || modal === 'edit') {
       if (!draft.name.trim()) return;
       if (modal === 'edit') patchProject({ ...draft, name: draft.name.trim() });
-      else { const id = uid(); setData(d => ({ ...d, projects: [...d.projects, { ...draft, parentId: selected || null, name: draft.name.trim(), id, notes: '', notesList: [], links: [] }] })); openProject(id); }
+      else { const id = uid(); setData(d => ({ ...d, projects: [...d.projects, { ...draft, parentId: selected || null, name: draft.name.trim(), id, notes: '', notesList: [], links: [], createdAt: today() }] })); openProject(id); }
     } else if (modal === 'task') {
       if (!draft.title.trim()) return;
       if (!addTask(draft.title, draft.projectId, draft.date, 0, draft.priority || 'none')) return;
@@ -1042,6 +1035,13 @@ function App() {
       window.removeEventListener('blur', finishFolderDrag);
     };
   }, []);
+  // Reprograma con un clic: Hoy → Mañana → Sin fecha → Hoy.
+  const cycleTaskDate = task => {
+    const tomorrowDate = new Date(); tomorrowDate.setDate(tomorrowDate.getDate() + 1);
+    const tomorrow = `${tomorrowDate.getFullYear()}-${String(tomorrowDate.getMonth() + 1).padStart(2, '0')}-${String(tomorrowDate.getDate()).padStart(2, '0')}`;
+    const next = task.date === today() ? tomorrow : task.date === tomorrow ? '' : today();
+    setData(d => ({ ...d, tasks: d.tasks.map(item => item.id === task.id ? { ...item, date: next } : item) }));
+  };
   const taskList = (tasks, selectableIds = null, focusTaskId = null, draggableToday = false, draggableProjectId = null) => {
     if (!tasks.length) return <div className="empty small-empty">Todo despejado por acá.<span>Agregá una tarea cuando la necesites.</span></div>;
 
@@ -1092,7 +1092,7 @@ function App() {
             {focusTaskId === t.id && <span className="focus-task-label">En foco</span>}
             {focusTaskId === t.id && <p className="mobile-current-hint">Enfocate solo en este paso antes de pasar al siguiente.</p>}
           </div>
-          <small><span className={`task-category-dot ${data.projects.find(p => p.id === t.projectId)?.color || 'personal'}`} aria-hidden="true" /><span className="task-project-name">{data.projects.find(p => p.id === t.projectId)?.name || 'Personal'}</span><span className="separator">·</span>{t.date ? t.date === today() ? 'Hoy' : new Date(`${t.date}T12:00:00`).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' }) : 'Sin fecha'}{t.durationMinutes > 0 && <><span className="separator">·</span>{t.durationMinutes} min</>}{priority.className !== 'none' && <><span className="separator">·</span><span className={`priority-badge priority-${priority.className}`}><span className="priority-dot" />{priority.label}</span></>}</small>
+          <small><span className={`task-category-dot ${data.projects.find(p => p.id === t.projectId)?.color || 'personal'}`} aria-hidden="true" /><span className="task-project-name">{draggableProjectId && t.projectId === draggableProjectId ? 'General' : (data.projects.find(p => p.id === t.projectId)?.name || 'Personal')}</span><span className="separator">·</span>{draggableProjectId && !t.done ? <button type="button" className="task-date-chip" title="Cambiar la fecha: Hoy, Mañana o Sin fecha" aria-label={`Cambiar la fecha de ${t.title}`} onClick={() => cycleTaskDate(t)}>{t.date ? t.date === today() ? 'Hoy' : new Date(`${t.date}T12:00:00`).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' }) : 'Sin fecha'}</button> : t.date ? t.date === today() ? 'Hoy' : new Date(`${t.date}T12:00:00`).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' }) : 'Sin fecha'}{t.durationMinutes > 0 && <><span className="separator">·</span>{t.durationMinutes} min</>}{priority.className !== 'none' && <><span className="separator">·</span><span className={`priority-badge priority-${priority.className}`}><span className="priority-dot" />{priority.label}</span></>}</small>
         </div>
         {focusTaskId === t.id && (() => {
           const dayTasks = data.tasks.filter(item => item.date === today()).sort((a, b) => Number(b.done) - Number(a.done));
@@ -1188,29 +1188,6 @@ function App() {
 
   const createArt = dailyCreateArt();
   const createArtStyle = { '--create-art-a': createArt.palette[0], '--create-art-b': createArt.palette[1], '--create-art-c': createArt.palette[2], '--create-art-d': createArt.palette[3] };
-  const projectUsesBulk = bulkTasksEnabled && projectCreateMode === 'multiple';
-  const projectTaskComposer = <div className="create-art-content project-task-composer">
-    {bulkTasksEnabled && <div className="create-mode-switch project-task-mode-switch" role="group" aria-label="Modo de creación de tareas del proyecto"><button type="button" className={projectCreateMode === 'single' ? 'active' : ''} aria-pressed={projectCreateMode === 'single'} onClick={() => { setProjectCreateMode('single'); setProjectBulkError(''); }}>Una tarea</button><button type="button" className={projectCreateMode === 'multiple' ? 'active' : ''} aria-pressed={projectCreateMode === 'multiple'} onClick={() => { setProjectCreateMode('multiple'); setProjectBulkError(''); }}>Varias tareas</button></div>}
-    {!projectUsesBulk ? <form className="create-composer" onSubmit={event => { event.preventDefault(); const title = projectTaskInput.trim(); if (!title || !selected) return; addTask(title, selected, ''); setProjectTaskInput(''); }}><div className="create-artwork"><div className="create-inputbar"><input aria-label="Nueva tarea del proyecto" placeholder="¿Qué querés avanzar en este proyecto?…" value={projectTaskInput} onChange={event => setProjectTaskInput(event.target.value)} maxLength={200} /><button className="create-submit" aria-label="Crear tarea" title="Crear tarea" type="submit" disabled={!projectTaskInput.trim()}><Icon name="arrow" /></button></div></div></form> : <form className="create-composer project-bulk-composer" onSubmit={event => {
-      event.preventDefault();
-      if (!projectBulkPrepared) {
-        const parsed = parseTaskList(projectBulkText);
-        setProjectBulkPreview(parsed.map(title => ({ id: uid(), title })));
-        setProjectBulkPrepared(true);
-        setProjectBulkError(parsed.length ? '' : 'No encontré tareas. Escribí una por renglón y volvé a preparar la lista.');
-        return;
-      }
-      const titles = projectBulkPreview.map(item => item.title.trim()).filter(Boolean);
-      if (!titles.length) { setProjectBulkError('Agregá al menos una tarea antes de crear la lista.'); return; }
-      if (titles.some(title => title.length > 200)) { setProjectBulkError('Cada tarea puede tener hasta 200 caracteres. Acortá las que superen ese límite.'); return; }
-      if (!selected) return;
-      const created = titles.map(title => ({ id: uid(), title, projectId: selected, date: '', durationMinutes: 0, priority: 'none', done: false }));
-      setData(current => ({ ...current, tasks: [...current.tasks, ...created] }));
-      setProjectBulkText(''); setProjectBulkPreview([]); setProjectBulkPrepared(false); setProjectBulkError('');
-    }}><div className="create-artwork"><div className="create-inputbar create-inputbar-bulk project-bulk-inputbar"><textarea aria-label="Lista de tareas del proyecto" placeholder="Pegá una lista: una tarea por renglón…" value={projectBulkText} onChange={event => { setProjectBulkText(event.target.value); setProjectBulkPrepared(false); setProjectBulkPreview([]); setProjectBulkError(''); }} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); if (projectBulkPrepared) event.currentTarget.form?.requestSubmit(); else event.currentTarget.form?.requestSubmit(); } }} rows={4} maxLength={100000} /><button className="create-submit" aria-label={projectBulkPrepared ? 'Crear tareas del proyecto' : 'Preparar vista previa'} title={projectBulkPrepared ? 'Crear tareas' : 'Preparar vista previa'} type="submit" disabled={projectBulkPrepared ? !projectBulkPreview.some(item => item.title.trim()) : !projectBulkText.trim()}><Icon name="arrow" /></button></div></div></form>}
-    {projectUsesBulk && projectBulkPrepared && <div className="bulk-task-review project-bulk-review"><div className="bulk-task-review-heading"><strong>{projectBulkPreview.filter(item => item.title.trim()).length} tareas detectadas</strong><button type="button" className="secondary" onClick={() => { setProjectBulkPrepared(false); setProjectBulkError(''); }}>Editar lista original</button></div><ul>{projectBulkPreview.map(item => <li key={item.id}><input aria-label="Editar tarea detectada" maxLength={200} value={item.title} onChange={event => { const title = event.target.value; setProjectBulkPreview(current => current.map(row => row.id === item.id ? { ...row, title } : row)); setProjectBulkError(''); }} /><button type="button" aria-label={`Quitar ${item.title || 'tarea'}`} title="Quitar tarea" onClick={() => setProjectBulkPreview(current => current.filter(row => row.id !== item.id))}>×</button></li>)}</ul></div>}
-    {projectBulkError && projectUsesBulk && <p className="create-limit" role="alert">{projectBulkError}</p>}
-  </div>;
   const mobileHorizon = <div className="mobile-day-switch" role="group" aria-label="Tareas por fecha"><button type="button" aria-label="Mostrar tareas de hoy" aria-pressed={view === 'today'} className={view === 'today' ? 'active' : ''} onClick={() => { setQuickTarget('today'); setQuickDate(today()); navigate('today'); }}>Hoy</button><button type="button" aria-label="Mostrar tareas próximas" aria-pressed={view === 'next'} className={view === 'next' ? 'active' : ''} onClick={() => { setQuickTarget('next'); setQuickDate(''); navigate('next'); }}>Próximo</button><button type="button" aria-label="Mostrar tareas completadas" aria-pressed={view === 'completed'} className={view === 'completed' ? 'active' : ''} onClick={() => navigate('completed')}>Completadas</button></div>;
   const mobileNavShort = { calendar: 'Agenda' };
   const installApp = async () => { if (!installPrompt) return; installPrompt.prompt(); try { await installPrompt.userChoice; } catch { /* el usuario cerró el aviso */ } setInstallPrompt(null); };
@@ -1259,7 +1236,7 @@ function App() {
             <button type="button" className="top-history-button" aria-label="Adelante" title="Adelante" disabled={navigationIndexRef.current >= navigationRef.current.length - 1} onClick={() => stepNavigation(1)}><Icon name="forward" size={16} /></button>
             <button type="button" className="top-history-button" aria-label="Inicio" title="Inicio" onClick={() => navigate('today')}><Icon name="home" size={16} /></button>
           </div>
-          <span className="top-breadcrumb"><span className="separator">/</span> {project ? project.name : view === 'create' ? 'Crear' : navItems.find(n => n[0] === view)?.[2] || 'Configuración'}</span>
+          <span className="top-breadcrumb"><span className="separator">/</span> {project ? project.name : view === 'create' ? 'Crear' : navItems.find(n => n[0] === view)?.[2] || 'Configuración'}{project && subfolderFilter && data.projects.find(p => p.id === subfolderFilter) && <><span className="separator">/</span> <span className="breadcrumb-filter">{data.projects.find(p => p.id === subfolderFilter).name}<button type="button" aria-label="Quitar el filtro de subcarpeta" title="Volver a la vista general del proyecto" onClick={() => setSubfolderFilter(null)}>✕</button></span></>}</span>
         </div>
         <span className="storage-status"><span />{window.nexo.isWeb ? 'Guardado en este navegador' : 'Sin conexión · Guardado local'}</span>
         <div className="mobile-appbar">
@@ -1366,7 +1343,7 @@ function App() {
     </>}
     {view === 'projects' && !project && <Suspense fallback={<ViewLoading />}><ProjectsView projects={data.projects} tasks={data.tasks} selected={selected} search={search} setSearch={setSearch} openProject={openProject} openModal={openModal} {...calendarProps} /></Suspense>}
     {view === 'calendar' && !project && <Suspense fallback={<ViewLoading />}><CalendarView {...calendarProps} /></Suspense>}
-     {project && <section className="project-detail"><div className="tabs" role="tablist" aria-label="Contenido del proyecto">{[['tasks', 'Tareas'], ['folders', 'Subcarpetas'], ['notes', 'Notas'], ['links', 'Enlaces'], ['files', 'Archivos']].map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={tab === id ? 'active' : ''}>{label}{id === 'tasks' && <span className="badge">{pending.filter(t => t.projectId === selected).length}</span>}</button>)}</div><div role="tabpanel" aria-label={{ tasks: 'Tareas', folders: 'Subcarpetas', notes: 'Notas', links: 'Enlaces', files: 'Archivos' }[tab]}>{tab === 'folders' && folders()}{tab === 'files' && <Suspense fallback={<ViewLoading />}><Files key={selected} projectId={selected} onAddVideo={addProjectVideo} /></Suspense>}{tab === 'tasks' && <><div className="section-header"><h2>Un paso a la vez</h2><span className="badge">{data.tasks.filter(task => task.projectId === selected && !task.done).length}</span></div>{projectTaskComposer}{taskList(data.tasks.filter(t => t.projectId === selected && !t.done), null, null, false, selected)}</>}{tab === 'notes' && <Suspense fallback={<ViewLoading />}><ProjectNotes key={selected} notes={project.notesList || []} onChange={notesList => patchProject({ notesList })} /></Suspense>}{tab === 'links' && <><div className="section-header"><h2>A mano cuando los necesites</h2><button className="primary" onClick={() => openModal('link', { title: '', url: '' })}><Icon name="plus" size={16} />Agregar enlace</button></div>{project.links.length ? project.links.map(link => <Suspense key={link.id} fallback={<ViewLoading />}><SavedLink link={link} /></Suspense>) : <div className="empty">Tus recursos, en un solo lugar.<span>Agregá enlaces a documentos, clases o referencias.</span></div>}</>}</div></section>}
+     {project && <Suspense fallback={<ViewLoading />}><ProjectOverview key={project.id} project={project} projects={data.projects} tasks={data.tasks} today={today()} filterId={subfolderFilter} onFilter={setSubfolderFilter} openSubfolder={openProject} onPatchProject={patchProject} onAddSubfolder={() => openModal('project', { name: '', description: '', color: 'sage' })} onAddLink={() => openModal('link', { title: '', url: '' })} onAddTask={(title, projectId, date) => addTask(title, projectId, date)} renderTasks={list => taskList(list, null, null, false, project.id)} onAddVideo={addProjectVideo} /></Suspense>}
     {view === 'next' && <section className="projects mobile-next-view"><div className="section-header"><h2>Otros tramos <span className="badge">{overdueTasks.length + nextTasks.length}</span></h2><button className="primary" onClick={newTask}><Icon name="plus" size={16} />Nueva tarea</button></div>{taskList([...overdueTasks, ...nextTasks].sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999')))}</section>}
     {view === 'completed' && <section className="projects">{mobileHorizon}<div className="section-header"><div><h2>Tareas completadas <span className="badge">{completedTasks.length}</span></h2><p className="muted">Este espacio guarda tus avances. Podés reactivar una tarea para devolverla a Hoy, Próximo o su proyecto.</p></div></div>{taskList(completedTasks)}</section>}
     {view === 'classes' && classesEnabled && <section className="projects class-series-list">

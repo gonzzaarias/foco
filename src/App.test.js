@@ -360,7 +360,7 @@ test('Clases creates a numbered series, edits individual classes and exposes the
     tasks: expect.arrayContaining([expect.objectContaining({ title: 'APEX: clase 2 - funciones', classNumber: 2, projectId: 'project-1' })]),
   })));
   fireEvent.click(screen.getByRole('button', { name: 'Curso', exact: true }));
-  expect(screen.getByText('APEX: clase 2 - funciones')).toBeInTheDocument();
+  expect(await screen.findByText('APEX: clase 2 - funciones', {}, { timeout: 5000 })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Editar APEX: clase 2 - funciones' })).toBeInTheDocument();
 
   fireEvent.click(screen.getByRole('button', { name: 'Configuración', exact: true }));
@@ -669,3 +669,85 @@ test('Configuración ofrece instalar Tramo como app cuando el navegador lo permi
   expect(prompt).toHaveBeenCalledTimes(1);
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Instalar Tramo' })).not.toBeInTheDocument());
 });
+
+const projectFixture = (extra = {}) => ({ id: 'p1', name: 'Gestión', description: 'Plan de trabajo', notes: '', notesList: [], color: 'sage', links: [], parentId: null, ...extra });
+const openProjectNamed = async name => {
+  fireEvent.click(mainNavigation().getByRole('button', { name: /^Proyectos/ }));
+  const matches = await screen.findAllByRole('button', { name: new RegExp(`^${name}`) }, { timeout: 5000 });
+  fireEvent.click(matches.find(button => button.classList.contains('folder-card')) || matches[0]);
+  return screen.findByRole('region', { name: 'Vista general del proyecto' }, { timeout: 5000 });
+};
+const tomorrowKey = () => { const d = new Date(); d.setDate(d.getDate() + 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+test('Proyecto vacío: solo tareas y chips de descubrimiento; las tarjetas aparecen al crear el primer elemento', async () => {
+  window.nexo.readWorkspace.mockReturnValue({ data: { ...empty(), projects: [projectFixture()] }, error: '', readOnly: false });
+  render(<App />);
+  await openProjectNamed('Gestión');
+  expect(screen.queryByRole('region', { name: 'Subcarpetas' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('region', { name: 'Notas del proyecto' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('region', { name: 'Contexto' })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: '+ Crear subcarpeta' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: '+ Archivo o enlace' })).toBeInTheDocument();
+  // el banner guía se puede ocultar y no vuelve
+  expect(screen.getByRole('note')).toHaveTextContent('Un espacio que crece con tu proyecto');
+  fireEvent.click(screen.getByRole('button', { name: 'Ocultar sugerencia' }));
+  expect(screen.queryByRole('note')).not.toBeInTheDocument();
+  expect(localStorage.getItem('tramo-project-banner-dismissed')).toBe('yes');
+  // primera nota: aparece su tarjeta con pestañas y el chip desaparece
+  fireEvent.click(screen.getByRole('button', { name: '+ Nueva nota .md' }));
+  const notes = within(await screen.findByRole('region', { name: 'Notas del proyecto' }));
+  expect(screen.queryByRole('button', { name: '+ Nueva nota .md' })).not.toBeInTheDocument();
+  expect(notes.getByRole('tab', { name: /Nota 1/ })).toHaveAttribute('aria-selected', 'true');
+  fireEvent.change(notes.getByRole('textbox', { name: 'Contenido de la nota' }), { target: { value: '# Ideas' } });
+  await waitFor(() => expect(window.nexo.saveWorkspace).toHaveBeenLastCalledWith(expect.objectContaining({ projects: [expect.objectContaining({ notesList: [expect.objectContaining({ content: '# Ideas', format: 'md' })] })] })));
+  fireEvent.click(notes.getByRole('button', { name: 'Nueva nota' }));
+  expect(notes.getAllByRole('tab')).toHaveLength(2);
+}, 30000);
+
+test('Proyecto con subcarpetas: filtra las tareas, muestra el filtro en el breadcrumb y cambia la fecha con un clic', async () => {
+  const today = localToday();
+  window.nexo.readWorkspace.mockReturnValue({ data: { ...empty(), projects: [projectFixture(), projectFixture({ id: 's1', name: 'Desarrollo', parentId: 'p1', color: 'lavender' })], tasks: [
+    { id: 't1', title: 'Tarea general', projectId: 'p1', date: '', done: false, priority: 'none' },
+    { id: 't2', title: 'Tarea de desarrollo', projectId: 's1', date: today, done: false, priority: 'none' },
+    { id: 't3', title: 'Tarea hecha', projectId: 'p1', date: '', done: true, priority: 'none' },
+  ] }, error: '', readOnly: false });
+  render(<App />);
+  await openProjectNamed('Gestión');
+  const subfolders = within(screen.getByRole('region', { name: 'Subcarpetas' }));
+  expect(screen.getByText('Tarea general')).toBeInTheDocument();
+  expect(screen.getByText('Tarea de desarrollo')).toBeInTheDocument();
+  expect(within(screen.getByRole('region', { name: 'Progreso' })).getByText('1 de 3')).toBeInTheDocument();
+  // filtro vivo por subcarpeta
+  fireEvent.click(subfolders.getByRole('button', { name: /^Desarrollo/ }));
+  expect(subfolders.getByRole('button', { name: /^Desarrollo/ })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.queryByText('Tarea general')).not.toBeInTheDocument();
+  expect(screen.getByText('Tarea de desarrollo')).toBeInTheDocument();
+  expect(screen.getByRole('combobox', { name: 'Subcarpeta de la tarea' })).toHaveValue('s1');
+  // reprogramar en un clic: Hoy → Mañana → Sin fecha
+  fireEvent.click(screen.getByRole('button', { name: 'Cambiar la fecha de Tarea de desarrollo' }));
+  await waitFor(() => expect(window.nexo.saveWorkspace).toHaveBeenLastCalledWith(expect.objectContaining({ tasks: expect.arrayContaining([expect.objectContaining({ id: 't2', date: tomorrowKey() })]) })));
+  fireEvent.click(screen.getByRole('button', { name: 'Cambiar la fecha de Tarea de desarrollo' }));
+  await waitFor(() => expect(window.nexo.saveWorkspace).toHaveBeenLastCalledWith(expect.objectContaining({ tasks: expect.arrayContaining([expect.objectContaining({ id: 't2', date: '' })]) })));
+  // quitar el filtro desde el breadcrumb
+  fireEvent.click(screen.getByRole('button', { name: 'Quitar el filtro de subcarpeta' }));
+  expect(screen.getByText('Tarea general')).toBeInTheDocument();
+  expect(subfolders.getByRole('button', { name: /^Desarrollo/ })).toHaveAttribute('aria-pressed', 'false');
+}, 30000);
+
+test('Proyecto: crear tareas con fecha y subcarpeta, y varias a la vez', async () => {
+  window.nexo.readWorkspace.mockReturnValue({ data: { ...empty(), projects: [projectFixture(), projectFixture({ id: 's1', name: 'Diseño', parentId: 'p1' })] }, error: '', readOnly: false });
+  render(<App />);
+  await openProjectNamed('Gestión');
+  fireEvent.change(screen.getByRole('textbox', { name: 'Nueva tarea del proyecto' }), { target: { value: 'Definir paleta' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Mañana' }));
+  fireEvent.change(screen.getByRole('combobox', { name: 'Subcarpeta de la tarea' }), { target: { value: 's1' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Crear tarea' }));
+  await waitFor(() => expect(window.nexo.saveWorkspace).toHaveBeenLastCalledWith(expect.objectContaining({ tasks: [expect.objectContaining({ title: 'Definir paleta', projectId: 's1', date: tomorrowKey() })] })));
+  fireEvent.click(screen.getByRole('button', { name: 'Varias tareas' }));
+  fireEvent.change(screen.getByRole('textbox', { name: 'Lista de tareas del proyecto' }), { target: { value: '- Uno\n- Dos\n3. Tres' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Crear 3 tareas' }));
+  await waitFor(() => expect(window.nexo.saveWorkspace).toHaveBeenLastCalledWith(expect.objectContaining({ tasks: expect.arrayContaining([expect.objectContaining({ title: 'Uno' }), expect.objectContaining({ title: 'Dos' }), expect.objectContaining({ title: 'Tres' })]) })));
+  // Cronograma: agrupa por fecha
+  fireEvent.click(screen.getByRole('tab', { name: 'Cronograma' }));
+  expect(within(screen.getByRole('region', { name: 'Mañana' })).getByText('Definir paleta')).toBeInTheDocument();
+}, 30000);

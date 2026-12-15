@@ -34,7 +34,7 @@ function splitTableRow(row) {
   return cells;
 }
 
-function MarkdownPreview({ value }) {
+export function MarkdownPreview({ value }) {
   const lines = value.split('\n');
   const blocks = [];
   let list = null;
