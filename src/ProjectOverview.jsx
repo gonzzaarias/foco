@@ -232,7 +232,7 @@ export default function ProjectOverview({ project, projects, tasks, today, filte
         <form className="po-composer" onSubmit={submit}>
           <div className="po-composer-row">
             {mode === 'single'
-              ? <input aria-label="Nueva tarea del proyecto" placeholder="¿Qué querés avanzar en este proyecto?…" maxLength={200} value={text} onChange={event => setText(event.target.value)} />
+              ? <input aria-label="Nueva tarea del proyecto" placeholder="¿Qué querés avanzar?…" maxLength={200} value={text} onChange={event => setText(event.target.value)} />
               : <textarea aria-label="Lista de tareas del proyecto" placeholder="Pegá una lista: una tarea por renglón…" rows={4} value={text} onChange={event => setText(event.target.value)} />}
             <button type="submit" className="po-submit" aria-label={mode === 'batch' && batchCount ? `Crear ${batchCount} tareas` : 'Crear tarea'} title="Crear" disabled={mode === 'single' ? !text.trim() : !batchCount}>→</button>
           </div>

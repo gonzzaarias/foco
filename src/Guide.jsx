@@ -5,7 +5,9 @@ export default function Guide() {
     <h2>Mové una tarea a su lugar</h2>
     <p>El botón con forma de carpeta junto a cada tarea permite moverla. Elegí Hoy para convertirla en una tarea personal de la fecha actual o seleccioná una carpeta para enviarla a su horizonte sin fecha.</p>
     <h2>Dale un lugar a cada proyecto</h2>
-    <p>Entrá en Proyectos y creá una carpeta con nombre y color. Al abrirla, podés agregar tareas, subcarpetas, notas, enlaces y archivos. Las notas se guardan mientras escribís; los enlaces se pueden copiar para usarlos fuera de foco.</p>
+    <p>Entrá en Proyectos y creá una carpeta con nombre y color. Al abrirla ves la vista general en tres columnas: subcarpetas y notas a la izquierda, tus tareas en el medio y el contexto (enlaces y archivos) y el progreso a la derecha. Tocá una subcarpeta para filtrar la lista, y planificá cada tarea con Hoy, Mañana, una fecha o Sin fecha. Las tarjetas vacías no se muestran hasta que creás su primer elemento. Las notas se guardan mientras escribís; los enlaces se pueden copiar para usarlos fuera de Tramo.</p>
+    <h2>Mirá tu mes en el calendario</h2>
+    <p>Calendario muestra el mes completo con tus tareas. Tocá un día para crear, completar, editar o mover sus tareas. En Proyectos → Calendario podés activar Metas: elegís desde hoy hasta una fecha y el calendario rodea esos días.</p>
     <h2>Guardá videos para después</h2>
     <p>En Videos, creá carpetas y guardá el título, el enlace y una miniatura JPG, PNG o WebP de hasta 512 KB. Marcá Visto para guardar un video en esa sección y escribí una nota sobre lo que aprendiste, lo que buscabas o si el contenido era bait. Las notas se guardan automáticamente. Al seleccionar una carpeta aparecen las opciones para editar su nombre o eliminarla; si la eliminás, sus videos se conservan en “Sin carpeta”. El menú de tres puntos permite editar un video y la X permite eliminarlo. Al pulsar la miniatura, el enlace se abre en tu navegador predeterminado; cargar la página puede necesitar internet.</p>
     <h2>Usá Tramo con teclado</h2>
