@@ -753,3 +753,39 @@ test('Proyecto: crear tareas con fecha y subcarpeta, y varias a la vez', async (
   fireEvent.click(screen.getByRole('tab', { name: 'Cronograma' }));
   expect(within(screen.getByRole('region', { name: 'Mañana' })).getByText('Definir paleta')).toBeInTheDocument();
 }, 30000);
+
+test('Proyecto con muchas tareas: agrupa por subcarpeta, busca y muestra más de a poco', async () => {
+  const web = projectFixture({ id: 's1', name: 'Web', parentId: 'p1' });
+  const tasks = [
+    ...Array.from({ length: 20 }, (_, i) => ({ id: 'g' + i, title: 'Tarea ' + (i + 1), projectId: 'p1', date: '', done: false, priority: 'none' })),
+    ...Array.from({ length: 6 }, (_, i) => ({ id: 'w' + i, title: 'Web ' + (i + 1), projectId: 's1', date: '', done: false, priority: 'none' })),
+  ];
+  window.nexo.readWorkspace.mockReturnValue({ data: { ...empty(), projects: [projectFixture(), web], tasks }, error: '', readOnly: false });
+  render(<App />);
+  await openProjectNamed('Gestión');
+  const titles = region => within(region).queryAllByRole('button', { name: /^Editar nombre:/ });
+  // más de 10 pendientes y hay subfolders: entra agrupada, y compacta sola (más de 15)
+  expect(document.querySelector('.po-tasklist')).toHaveClass('is-compact');
+  const general = screen.getByRole('region', { name: 'General' });
+  expect(titles(general)).toHaveLength(8);
+  fireEvent.click(within(general).getByRole('button', { name: /Mostrar 12 más/ }));
+  expect(titles(general)).toHaveLength(20);
+  // se puede plegar un grupo
+  fireEvent.click(within(screen.getByRole('region', { name: 'Web' })).getByRole('button', { expanded: true }));
+  expect(titles(screen.getByRole('region', { name: 'Web' }))).toHaveLength(0);
+  // vista en lista: de entrada 15 y el resto a pedido
+  fireEvent.click(screen.getByRole('button', { name: 'Lista' }));
+  expect(screen.queryByRole('region', { name: 'General' })).not.toBeInTheDocument();
+  expect(screen.getAllByRole('button', { name: /^Editar nombre:/ })).toHaveLength(15);
+  fireEvent.click(screen.getByRole('button', { name: /Mostrar 11 más/ }));
+  expect(screen.getAllByRole('button', { name: /^Editar nombre:/ })).toHaveLength(26);
+  // búsqueda
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar tareas del proyecto' }), { target: { value: 'web 3' } });
+  expect(screen.getByRole('status')).toHaveTextContent('1 de 26');
+  expect(screen.getAllByRole('button', { name: /^Editar nombre:/ })).toHaveLength(1);
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar tareas del proyecto' }), { target: { value: 'zzz' } });
+  expect(screen.getByText(/Nada coincide con/)).toBeInTheDocument();
+  // modo compacto: se puede apagar
+  fireEvent.click(screen.getByRole('button', { name: 'Compacta' }));
+  expect(document.querySelector('.po-tasklist')).not.toHaveClass('is-compact');
+}, 30000);

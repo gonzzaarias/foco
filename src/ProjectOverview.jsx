@@ -7,6 +7,10 @@ import './ProjectOverview.css';
 // Una tarjeta solo aparece cuando tiene contenido; con el proyecto vacío, el centro queda solo y centrado.
 
 const BANNER_KEY = 'tramo-project-banner-dismissed';
+const COMPACT_KEY = 'tramo-project-compact';
+const PAGE_SIZE = 15; // tareas que se ven de entrada; el resto, con «Mostrar más»
+const GROUP_SIZE = 8;
+const LONG_LIST = 8; // desde acá aparece la barra de búsqueda y vista
 const keyOf = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 const shift = (key, days) => { const date = new Date(`${key}T12:00:00`); date.setDate(date.getDate() + days); return keyOf(date); };
 const domainOf = url => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } };
@@ -135,6 +139,15 @@ export default function ProjectOverview({ project, projects, tasks, today, filte
   const [when, setWhen] = useState('none');
   const [pickedDate, setPickedDate] = useState('');
   const [targetId, setTargetId] = useState(filterId || project.id);
+  const [query, setQuery] = useState('');
+  const [grouping, setGrouping] = useState(null); // null = automático: por subcarpeta si hay muchas tareas
+  // Compacta: lo que elija la persona; si nunca eligió, se activa sola con listas largas (más de 15 pendientes).
+  const [compactPref, setCompactPref] = useState(() => { try { const saved = localStorage.getItem(COMPACT_KEY); return saved === 'yes' ? true : saved === 'no' ? false : null; } catch { return null; } });
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [collapsed, setCollapsed] = useState({});
+  const [groupLimit, setGroupLimit] = useState({});
+  const [doneLimit, setDoneLimit] = useState(PAGE_SIZE);
+  useEffect(() => { setLimit(PAGE_SIZE); setGroupLimit({}); }, [query, filterId, project.id]);
 
   useEffect(() => { setTargetId(filterId || project.id); }, [filterId, project.id]);
   useEffect(() => {
@@ -197,11 +210,43 @@ export default function ProjectOverview({ project, projects, tasks, today, filte
     ['Sin fecha', pending.filter(task => !task.date)],
   ];
 
-  const taskArea = <>
-    {section === 'overview' ? (pending.length ? renderTasks(pending) : <div className="po-empty"><strong>Todo despejado por acá.</strong><span>Agregá una tarea cuando la necesites.</span></div>)
+  const compact = compactPref ?? pending.length > 15;
+  const query_ = query.trim().toLowerCase();
+  const visible = query_ ? pending.filter(task => task.title.toLowerCase().includes(query_)) : pending;
+  const parentOf = new Map(projects.map(item => [item.id, item.parentId]));
+  const topOf = id => { let current = id; while (current && current !== project.id && parentOf.get(current) !== project.id) current = parentOf.get(current); return current && current !== project.id ? current : project.id; };
+  const groupedMode = hasSubfolders && !filterId && (grouping ?? (pending.length > 10 ? 'folder' : 'list')) === 'folder';
+  const folderGroups = [project, ...subfolders].map(item => [item.id, item.id === project.id ? 'General' : item.name, visible.filter(task => topOf(task.projectId) === item.id)]).filter(([, , list]) => list.length);
+  const toggleCompact = () => { const next = !compact; setCompactPref(next); try { localStorage.setItem(COMPACT_KEY, next ? 'yes' : 'no'); } catch { /* se recuerda solo en esta sesión */ } };
+  const moreButton = (hidden, onClick) => <button type="button" className="po-more" onClick={onClick}>Mostrar {Math.min(PAGE_SIZE, hidden)} más <span>· quedan {hidden}</span></button>;
+  const toolbar = (pending.length > LONG_LIST || query) ? <div className="po-toolbar">
+    <input type="search" className="po-search" aria-label="Buscar tareas del proyecto" placeholder="Buscar tareas…" value={query} onChange={event => setQuery(event.target.value)} />
+    {hasSubfolders && !filterId && <div className="po-mode" role="group" aria-label="Cómo ver las tareas">
+      <button type="button" aria-pressed={!groupedMode} className={!groupedMode ? 'is-active' : ''} onClick={() => setGrouping('list')}>Lista</button>
+      <button type="button" aria-pressed={groupedMode} className={groupedMode ? 'is-active' : ''} onClick={() => setGrouping('folder')}>Por subcarpeta</button>
+    </div>}
+    <button type="button" className={`po-chip ${compact ? 'is-active' : ''}`} aria-pressed={compact} onClick={toggleCompact}>Compacta</button>
+    <span className="po-result" role="status">{query ? `${visible.length} de ${pending.length}` : `${pending.length} pendientes`}</span>
+  </div> : null;
+  const emptyList = query
+    ? <div className="po-empty"><strong>Nada coincide con «{query.trim()}».</strong><span>Probá con otra palabra.</span></div>
+    : <div className="po-empty"><strong>Todo despejado por acá.</strong><span>Agregá una tarea cuando la necesites.</span></div>;
+  const overviewList = !visible.length ? emptyList
+    : groupedMode ? <div className="po-groups">{folderGroups.map(([id, label, list]) => {
+      const open = !collapsed[id]; const shown = groupLimit[id] || GROUP_SIZE;
+      return <section key={id} className="po-group" aria-label={label}>
+        <button type="button" className="po-group-head" aria-expanded={open} onClick={() => setCollapsed(current => ({ ...current, [id]: open }))}><span className="po-group-chevron" aria-hidden="true">{open ? '▾' : '▸'}</span>{label}<span className="po-count">{list.length}</span></button>
+        {open && <>{renderTasks(list.slice(0, shown))}{list.length > shown && moreButton(list.length - shown, () => setGroupLimit(current => ({ ...current, [id]: shown + PAGE_SIZE })))}</>}
+      </section>;
+    })}</div>
+    : <>{renderTasks(visible.slice(0, limit))}{visible.length > limit && moreButton(visible.length - limit, () => setLimit(current => current + PAGE_SIZE))}</>;
+
+  const taskArea = <div className={`po-tasklist ${compact ? 'is-compact' : ''}`}>
+    {section === 'overview' && toolbar}
+    {section === 'overview' ? overviewList
       : <div className="po-schedule">{groups.map(([label, list]) => <section key={label} className="po-card" aria-label={label}><h3>{label} <span className="po-count">{list.length}</span></h3>{list.length ? renderTasks(list) : <p className="po-hint">Nada por acá.</p>}</section>)}</div>}
-    {section === 'overview' && completed.length > 0 && <details className="po-completed"><summary>Completadas <span className="po-count">{completed.length}</span></summary>{renderTasks(completed)}</details>}
-  </>;
+    {section === 'overview' && completed.length > 0 && <details className="po-completed"><summary>Completadas <span className="po-count">{completed.length}</span></summary>{renderTasks(completed.slice(0, doneLimit))}{completed.length > doneLimit && moreButton(completed.length - doneLimit, () => setDoneLimit(current => current + PAGE_SIZE))}</details>}
+  </div>;
 
   return <section className="project-overview" aria-label="Vista general del proyecto">
     <div className="po-tabs" role="tablist" aria-label="Secciones del proyecto">

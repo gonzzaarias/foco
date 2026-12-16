@@ -168,3 +168,28 @@
 .breadcrumb-filter { display: inline-flex; align-items: center; gap: 6px; padding: 2px 4px 2px 9px; border-radius: 8px; background: var(--ui-soft); color: var(--ui-accent); font-size: 12px; font-weight: 700; }
 .breadcrumb-filter button { padding: 0 4px; border: 0; background: transparent; color: inherit; font: inherit; font-size: 11px; cursor: pointer; opacity: .75; }
 .breadcrumb-filter button:hover { opacity: 1; }
+
+/* Listas largas: búsqueda, vista por subcarpeta, modo compacto y «mostrar más» */
+.po-tasklist { display: grid; gap: 14px; min-width: 0; }
+.po-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 12px; border: 1px solid var(--ui-border); border-radius: 18px; background: var(--ui-surface); }
+.po-search { flex: 1 1 150px; min-width: 0; height: 34px; padding: 0 12px; border: 1px solid var(--ui-border); border-radius: 999px; background: var(--ui-solid, #fff); color: var(--ui-text); font: inherit; font-size: 13px; }
+.po-search::placeholder { color: var(--ui-muted); }
+.po-search:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
+.po-chip { height: 34px; padding: 0 14px; border: 1px solid var(--ui-border); border-radius: 999px; background: transparent; color: var(--ui-muted); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.po-chip.is-active { background: var(--ui-accent); border-color: var(--ui-accent); color: var(--ui-on-accent, #fff); }
+.po-chip:focus-visible, .po-more:focus-visible, .po-group-head:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+.po-result { margin-left: auto; color: var(--ui-muted); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.po-groups { display: grid; gap: 18px; }
+.po-group { display: grid; gap: 10px; }
+.po-group-head { display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 2px; border: 0; background: transparent; color: var(--ui-text); font: inherit; font-size: 14px; font-weight: 800; letter-spacing: -.01em; text-align: left; cursor: pointer; }
+.po-group-chevron { width: 14px; color: var(--ui-muted); font-size: 12px; }
+.po-more { justify-self: center; padding: 9px 20px; border: 1px dashed var(--ui-border); border-radius: 999px; background: transparent; color: var(--ui-accent); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.po-more span { color: var(--ui-muted); font-weight: 600; }
+.po-more:hover { background: var(--ui-soft); }
+/* Compacta: una fila baja por tarea */
+.po-tasklist.is-compact .tasks { gap: 6px; }
+.po-tasklist.is-compact .task { padding: 7px 12px; gap: 10px; min-height: 0; border-radius: 14px; }
+.po-tasklist.is-compact .task-copy { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; }
+.po-tasklist.is-compact .task-copy small { margin: 0; }
+.po-tasklist.is-compact .task-actions { gap: 4px; }
+@media (max-width: 700px) { .po-result { margin-left: 0; width: 100%; } }
