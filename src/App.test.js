@@ -155,7 +155,8 @@ test('offline app starts empty and saves a manually created task locally', async
   await waitFor(() => expect(window.nexo.saveWorkspace).toHaveBeenLastCalledWith(expect.objectContaining({ tasks: [expect.objectContaining({ title: 'Organizar mi semana' })] })));
   expect(screen.getByText('Organizar mi semana')).toBeInTheDocument();
 });
-test('Crear ofrece Hoy, carpeta y clases opcionales desde una pantalla dedicada', async () => {
+// Clases está en pausa (CLASES_DISPONIBLES = false en App.jsx): reactivar junto con el apartado.
+test.skip('Crear ofrece Hoy, carpeta y clases opcionales desde una pantalla dedicada', async () => {
   const project = { id: 'project-1', name: 'Curso', description: '', notes: '', color: 'sage', links: [], parentId: null };
   window.nexo.readWorkspace.mockReturnValue({ data: { ...empty(), projects: [project] }, error: '', readOnly: false });
   render(<App />);
@@ -324,7 +325,8 @@ test('Pomodoro is optional and saves custom mode, time, blocks, completion and u
   })));
 });
 
-test('Clases creates a numbered series, edits individual classes and exposes them in its project', async () => {
+// Clases está en pausa (CLASES_DISPONIBLES = false en App.jsx): reactivar junto con el apartado.
+test.skip('Clases creates a numbered series, edits individual classes and exposes them in its project', async () => {
   let nextId = 0;
   Object.defineProperty(window, 'crypto', { configurable: true, value: { randomUUID: () => `class-test-${++nextId}` } });
   const project = { id: 'project-1', name: 'Curso', description: '', notes: '', color: 'sage', links: [], parentId: null };
