@@ -3592,7 +3592,7 @@ footer span { opacity: .5; font-size: 9px; }
   --ui-soft: rgba(110,231,183,0.22);
   --ui-border: rgba(244,244,245,0.16);
   --ui-text: #F4F4F5;
-  --ui-muted: #868a88;
+  --ui-muted: #9EA3A0;
   --cloud-line: rgba(255,255,255,0.1);
   --brand-from: #0D110F; --brand-to: #18211C; --brand-leaf: #6EE7B7;
 }
@@ -3602,7 +3602,7 @@ footer span { opacity: .5; font-size: 9px; }
   --ui-panel: rgba(255,252,248,0.88);
   --ui-surface: rgba(255,252,248,0.76);
   --ui-solid: #fffcf8;
-  --ui-accent: #A8432B;
+  --ui-accent: #9E3E27;
   --ui-on-accent: #ffffff;
   --ui-soft: rgba(194,89,63,0.12);
   --ui-border: rgba(41,33,30,0.12);
@@ -3617,7 +3617,7 @@ footer span { opacity: .5; font-size: 9px; }
   --ui-panel: rgba(255,255,255,0.86);
   --ui-surface: rgba(255,255,255,0.74);
   --ui-solid: #ffffff;
-  --ui-accent: #1D4ED8;
+  --ui-accent: #1A42BF;
   --ui-on-accent: #ffffff;
   --ui-soft: rgba(37,99,235,0.12);
   --ui-border: rgba(15,23,42,0.12);
@@ -3882,15 +3882,15 @@ header h1 { font-size: 38px; font-weight: 800; letter-spacing: -.03em; line-heig
 
 
 /* Tramo 1.10 beta · inicio editorial "Un tramo a la vez" */
-.app[data-view="today"]:not([data-theme="dark"]) {
+.app[data-view="today"][data-theme="natural"] {
   --ui-sky: linear-gradient(160deg, #F7F6F2 0%, #F4F1E9 100%);
   --ui-bg: #F7F6F2;
   --ui-panel: #FAF9F5;
   --ui-surface: #FAF9F5;
   --ui-text: #18181B;
-  --ui-muted: #77776F;
+  --ui-muted: #5E5E57;
   --ui-border: #DCDAD1;
-  --ui-accent: #39483B;
+  --ui-accent: #1B3B2B;
   --ui-soft: #E9E9DF;
   --cloud-line: rgba(255,255,255,.86);
 }
@@ -3921,8 +3921,8 @@ header h1 { font-size: 38px; font-weight: 800; letter-spacing: -.03em; line-heig
 .app[data-view="today"] .today-kicker { margin: 0 0 15px; color: #818174; font-size: 11px; font-weight: 700; letter-spacing: .16em; }
 .app[data-view="today"] .today-workspace { display: grid; gap: 18px; }
 .app[data-view="today"] .today-workspace .section-header { margin-bottom: 10px; }
-.app[data-view="today"] .today-workspace .section-header h2 { color: #65665e; font-size: 11px; font-weight: 700; letter-spacing: .14em; }
-.app[data-view="today"] .today-workspace .section-header .badge { padding: 0; color: var(--ui-muted); font-size: 11px; letter-spacing: 0; }
+.app[data-view="today"] .today-workspace .section-header h2 { color: var(--ui-muted); font-size: 11px; font-weight: 700; letter-spacing: .14em; }
+.app[data-view="today"] .today-workspace .section-header .badge { padding: 0; background: transparent; color: var(--ui-muted); font-size: 11px; letter-spacing: 0; }
 .app[data-view="today"] .next-legs-hint { color: #9a998f; font-size: 11px; }
 .app[data-view="today"] .current-leg-card { padding: 8px; border: 1px solid var(--ui-border); border-radius: 19px; background: rgba(250,249,245,.72); }
 .app[data-view="today"] .current-leg .task { min-height: 90px; padding: 18px 16px; border: 1.5px solid #465145; border-radius: 15px; background: #fffefa; box-shadow: 0 14px 30px -24px rgba(37,43,34,.55), inset 0 1px 0 #fff; }
@@ -4022,7 +4022,7 @@ header h1 { font-size: 38px; font-weight: 800; letter-spacing: -.03em; line-heig
 .app[data-view="today"][data-theme="dark"] .today-workspace .task-draggable:not(.task-current) { box-shadow: 0 9px 20px -16px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.035); }
 /* Tramo 1.10 · barra de Hoy alineada con +Crear */
 .app[data-view="today"] .today-header .date { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; }
-.app[data-view="today"] .today-slogan-inline { color: #8b8b7f; font-size: 10px; font-weight: 700; letter-spacing: .14em; }
+.app[data-view="today"] .today-slogan-inline { color: var(--ui-muted); font-size: 10px; font-weight: 700; letter-spacing: .14em; }
 .app[data-view="today"] .top-brand-wordmark { gap: 0; padding-left: 4px; }
 .app[data-view="today"] .top-brand-wordmark strong { font-size: 17px; }
 .app[data-view="today"] .top-brand-wordmark .tramo-wordmark { line-height: 1; }
@@ -4031,12 +4031,12 @@ header h1 { font-size: 38px; font-weight: 800; letter-spacing: -.03em; line-heig
 .app[data-view="today"] .today-inputbar { gap: 14px; min-height: 68px; padding: 8px 10px 8px 21px; border-radius: 22px; }
 .app[data-view="today"] .today-inputbar > svg { flex: 0 0 auto; color: #87947c; }
 .app[data-view="today"] .today-inputbar > input { min-width: 100px; }
-.app[data-view="today"] .today-date-picker { display: inline-flex; align-items: center; gap: 8px; flex: 0 0 auto; min-height: 44px; padding: 0 11px; border: 1px solid #d9ddd1; border-radius: 14px; background: #f0f2eb; color: #62735f; transition: border-color .18s ease, background .18s ease; }
-.app[data-view="today"] .today-date-picker:focus-within { border-color: #87947c; background: #e9ede3; }
-.app[data-view="today"] .today-date-picker input { width: 125px; border: 0; outline: 0; background: transparent; color: #455344; font: inherit; font-size: 12px; font-weight: 600; }
+.app[data-view="today"] .today-date-picker { display: inline-flex; align-items: center; gap: 8px; flex: 0 0 auto; min-height: 44px; padding: 0 11px; border: 1px solid var(--ui-border); border-radius: 14px; background: var(--ui-soft); color: var(--ui-accent); transition: border-color .18s ease, background .18s ease; }
+.app[data-view="today"] .today-date-picker:focus-within { border-color: var(--ui-accent); background: var(--ui-soft); }
+.app[data-view="today"] .today-date-picker input { width: 125px; border: 0; outline: 0; background: transparent; color: var(--ui-text); font: inherit; font-size: 12px; font-weight: 600; }
 .app[data-view="today"] .today-create-options { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
 .app[data-view="today"] .today-create-options .create-option { min-height: 36px; padding: 0 15px; border: 1px solid #dedbd2; border-radius: 999px; background: rgba(255,255,255,.46); color: #68685f; font-size: 12px; transition: background .18s ease, border-color .18s ease, color .18s ease; }
-.app[data-view="today"] .today-create-options .today-option-today.active { border-color: #bfcbb6; background: #e9eee4; color: #3e5942; }
+.app[data-view="today"] .today-create-options .today-option-today.active { border-color: var(--ui-accent); background: var(--ui-soft); color: var(--ui-accent); }
 .app[data-view="today"] .today-create-options .today-option-project.active { border-color: #d1c6df; background: #f0edf5; color: #66577b; }
 .app[data-view="today"] .today-create-options .today-option-classes.active { border-color: #e4d0ae; background: #f5efe3; color: #81643d; }
 .app[data-view="today"] .today-create-options .create-option:disabled { opacity: .45; cursor: not-allowed; }
@@ -4047,7 +4047,7 @@ header h1 { font-size: 38px; font-weight: 800; letter-spacing: -.03em; line-heig
 .app[data-view="today"] .current-leg .task-heading-line { display: flex; align-items: center; justify-content: flex-start; gap: 12px; min-width: 0; }
 .app[data-view="today"] .current-leg .task-title { width: auto; max-width: min(100%, 760px); }
 .app[data-view="today"] .current-leg .task-copy small { display: flex; margin-top: 7px; }
-.app[data-view="today"] .focus-task-label { flex: 0 0 auto; padding: 5px 11px; border: 1px solid #cbd7c4; border-radius: 999px; background: #e7eee2; color: #3b5940; font-size: 11px; font-weight: 700; box-shadow: 0 2px 6px rgba(52,75,55,.08); }
+.app[data-view="today"] .focus-task-label { flex: 0 0 auto; padding: 5px 11px; border: 1px solid var(--ui-border); border-radius: 999px; background: var(--ui-soft); color: var(--ui-accent); font-size: 11px; font-weight: 700; box-shadow: 0 2px 6px rgba(52,75,55,.08); }
 .app[data-view="today"][data-theme="dark"] .today-date-picker { border-color: #536258; background: #26312b; color: #b4c6af; }
 .app[data-view="today"][data-theme="dark"] .today-date-picker input { color: #dce8d8; color-scheme: dark; }
 .app[data-view="today"][data-theme="dark"] .today-create-options .create-option { border-color: #465148; background: #222a25; color: #c1c8bd; }
@@ -4254,7 +4254,7 @@ header h1 { font-size: 38px; font-weight: 800; letter-spacing: -.03em; line-heig
 }
 /* Tramo 1.10 · barra de Hoy alineada con +Crear */
 .app[data-view="today"] .today-header .date { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; }
-.app[data-view="today"] .today-slogan-inline { color: #8b8b7f; font-size: 10px; font-weight: 700; letter-spacing: .14em; }
+.app[data-view="today"] .today-slogan-inline { color: var(--ui-muted); font-size: 10px; font-weight: 700; letter-spacing: .14em; }
 .app[data-view="today"] .top-brand-wordmark { gap: 0; padding-left: 4px; }
 .app[data-view="today"] .top-brand-wordmark strong { font-size: 17px; }
 .app[data-view="today"] .top-brand-wordmark .tramo-wordmark { line-height: 1; }
@@ -4265,12 +4265,12 @@ header h1 { font-size: 38px; font-weight: 800; letter-spacing: -.03em; line-heig
 .app[data-view="today"] .today-inputbar > svg { flex: 0 0 auto; color: #87947c; }
 .app[data-view="today"] .today-inputbar > input { min-width: 100px; }
 .app[data-view="today"] .today-inputbar .create-submit { flex: 0 0 46px; }
-.app[data-view="today"] .today-date-picker { display: inline-flex; align-items: center; gap: 8px; flex: 0 0 auto; min-height: 44px; padding: 0 11px; border: 1px solid #d9ddd1; border-radius: 14px; background: #f0f2eb; color: #62735f; transition: border-color .18s ease, background .18s ease; }
-.app[data-view="today"] .today-date-picker:focus-within { border-color: #87947c; background: #e9ede3; }
-.app[data-view="today"] .today-date-picker input { width: 125px; border: 0; outline: 0; background: transparent; color: #455344; font: inherit; font-size: 12px; font-weight: 600; }
+.app[data-view="today"] .today-date-picker { display: inline-flex; align-items: center; gap: 8px; flex: 0 0 auto; min-height: 44px; padding: 0 11px; border: 1px solid var(--ui-border); border-radius: 14px; background: var(--ui-soft); color: var(--ui-accent); transition: border-color .18s ease, background .18s ease; }
+.app[data-view="today"] .today-date-picker:focus-within { border-color: var(--ui-accent); background: var(--ui-soft); }
+.app[data-view="today"] .today-date-picker input { width: 125px; border: 0; outline: 0; background: transparent; color: var(--ui-text); font: inherit; font-size: 12px; font-weight: 600; }
 .app[data-view="today"] .today-create-options { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
 .app[data-view="today"] .today-create-options .create-option { min-height: 36px; padding: 0 15px; border: 1px solid #dedbd2; border-radius: 999px; background: rgba(255,255,255,.46); color: #68685f; font-size: 12px; transition: background .18s ease, border-color .18s ease, color .18s ease; }
-.app[data-view="today"] .today-create-options .today-option-today.active { border-color: #bfcbb6; background: #e9eee4; color: #3e5942; }
+.app[data-view="today"] .today-create-options .today-option-today.active { border-color: var(--ui-accent); background: var(--ui-soft); color: var(--ui-accent); }
 .app[data-view="today"] .today-create-options .today-option-project.active { border-color: #d1c6df; background: #f0edf5; color: #66577b; }
 .app[data-view="today"] .today-create-options .today-option-classes.active { border-color: #e4d0ae; background: #f5efe3; color: #81643d; }
 .app[data-view="today"] .today-create-options .create-option:disabled { opacity: .45; cursor: not-allowed; }
@@ -4281,8 +4281,8 @@ header h1 { font-size: 38px; font-weight: 800; letter-spacing: -.03em; line-heig
 .app[data-view="today"] .current-leg .task-heading-line { display: flex; align-items: center; justify-content: flex-start; gap: 12px; min-width: 0; }
 .app[data-view="today"] .current-leg .task-title { width: auto; max-width: min(100%, 760px); }
 .app[data-view="today"] .current-leg .task-copy small { display: flex; margin-top: 7px; }
-.app[data-view="today"] .focus-task-label { flex: 0 0 auto; padding: 5px 11px; border: 1px solid #cbd7c4; border-radius: 999px; background: #e7eee2; color: #3b5940; font-size: 11px; font-weight: 700; box-shadow: 0 2px 6px rgba(52,75,55,.08); }
-.app[data-view="today"] .task-drag-handle { display: grid; place-items: center; align-self: center; width: 18px; flex: 0 0 18px; color: #9a9a8d; font-size: 20px; line-height: 1; cursor: grab; user-select: none; }
+.app[data-view="today"] .focus-task-label { flex: 0 0 auto; padding: 5px 11px; border: 1px solid var(--ui-border); border-radius: 999px; background: var(--ui-soft); color: var(--ui-accent); font-size: 11px; font-weight: 700; box-shadow: 0 2px 6px rgba(52,75,55,.08); }
+.app[data-view="today"] .task-drag-handle { display: grid; place-items: center; align-self: center; width: 18px; flex: 0 0 18px; color: var(--ui-muted); font-size: 20px; line-height: 1; cursor: grab; user-select: none; }
 .app[data-view="today"] .task-draggable.is-dragging .task-drag-handle { cursor: grabbing; color: #52634f; }
 .app[data-view="today"][data-theme="dark"] .today-date-picker { border-color: #536258; background: #26312b; color: #b4c6af; }
 .app[data-view="today"][data-theme="dark"] .today-date-picker input { color: #dce8d8; color-scheme: dark; }
@@ -4327,7 +4327,7 @@ header h1 { font-size: 38px; font-weight: 800; letter-spacing: -.03em; line-heig
 }
 .app[data-view="today"] .today-folder-draggable { touch-action: pan-y; -webkit-user-select: none; user-select: none; cursor: grab; transition: transform .24s ease, box-shadow .24s ease, border-color .24s ease; }
 .app[data-view="today"] .today-folder-draggable:active { cursor: grabbing; }
-.app[data-view="today"] .today-folder-drag-handle { position: absolute; top: 7px; right: 10px; display: grid; place-items: center; width: 25px; height: 22px; border-radius: 7px; color: #777d70; font-size: 18px; line-height: 1; opacity: .45; transition: opacity .2s ease, background .2s ease; }
+.app[data-view="today"] .today-folder-drag-handle { position: absolute; top: 7px; right: 10px; display: grid; place-items: center; width: 25px; height: 22px; border-radius: 7px; color: var(--ui-muted); font-size: 18px; line-height: 1; opacity: .85; transition: opacity .2s ease, background .2s ease; }
 .app[data-view="today"] .today-folder-draggable:hover .today-folder-drag-handle,
 .app[data-view="today"] .today-folder-draggable:focus-visible .today-folder-drag-handle { opacity: .9; background: rgba(255,255,255,.55); }
 .app[data-view="today"] .today-folder-draggable.is-dragging { z-index: 2; opacity: .96; box-shadow: 0 16px 34px -16px rgba(45,55,42,.28), 0 0 0 2px rgba(120,140,110,.2); }
