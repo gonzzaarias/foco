@@ -1,4 +1,8 @@
 // Adaptador del modo navegador. Electron sigue usando el puente seguro del preload.
+import { defaultSha256 } from './backup/format';
+import { BACKUP_PREFERENCE_KEYS, createWebBackup } from './backup/webBackup';
+import { APP_VERSION } from './release';
+import { workspaceStorage } from './storage';
 const DATA_KEY = 'tramo-web-workspace-v1';
 const DB_NAME = 'tramo-web-files';
 const STORE_NAME = 'files';
@@ -23,6 +27,65 @@ async function withFilesStore(mode, action) {
     transaction.onerror = () => { db.close(); reject(transaction.error); };
   });
 }
+
+const SNAPSHOT_DB = 'tramo-web-backups';
+const SNAPSHOT_STORE = 'snapshots';
+function snapshotRequest(mode, action) {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open(SNAPSHOT_DB, 1);
+    open.onupgradeneeded = () => open.result.createObjectStore(SNAPSHOT_STORE, { keyPath: 'id' });
+    open.onerror = () => reject(open.error || new Error('No se pudo abrir el almacenamiento de copias.'));
+    open.onsuccess = () => {
+      const db = open.result;
+      const transaction = db.transaction(SNAPSHOT_STORE, mode);
+      const request = action(transaction.objectStore(SNAPSHOT_STORE));
+      transaction.oncomplete = () => { db.close(); resolve(request.result); };
+      transaction.onerror = () => { db.close(); reject(transaction.error); };
+    };
+  });
+}
+
+function pickBackupFile() {
+  return new Promise(resolve => {
+    const picker = document.createElement('input'); picker.type = 'file'; picker.accept = '.tramo';
+    picker.onchange = () => resolve(picker.files?.[0] || null);
+    picker.oncancel = () => resolve(null);
+    picker.click();
+  });
+}
+
+let webBackup = null;
+function backup() {
+  if (webBackup) return webBackup;
+  webBackup = createWebBackup({
+    appVersion: APP_VERSION,
+    sha256: defaultSha256,
+    flush: () => workspaceStorage.flush(),
+    readWorkspaceJson: () => localStorage.getItem(DATA_KEY),
+    writeWorkspaceJson: json => { if (json === null || json === undefined) localStorage.removeItem(DATA_KEY); else localStorage.setItem(DATA_KEY, json); },
+    readPreferences: () => Object.fromEntries(BACKUP_PREFERENCE_KEYS.map(key => [key, localStorage.getItem(key)])),
+    writePreferences: values => { for (const [key, value] of Object.entries(values)) { if (value === null || value === undefined) localStorage.removeItem(key); else localStorage.setItem(key, value); } },
+    listFileIds: () => withFilesStore('readonly', store => store.getAllKeys()),
+    readFile: id => withFilesStore('readonly', store => store.get(id)),
+    putFile: async record => {
+      const db = await openFilesDb();
+      try { await new Promise((resolve, reject) => { const tx = db.transaction(STORE_NAME, 'readwrite'); tx.objectStore(STORE_NAME).put(record); tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); }); }
+      finally { db.close(); }
+    },
+    deleteFiles: async ids => {
+      const db = await openFilesDb();
+      try { await new Promise((resolve, reject) => { const tx = db.transaction(STORE_NAME, 'readwrite'); ids.forEach(id => tx.objectStore(STORE_NAME).delete(id)); tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); }); }
+      finally { db.close(); }
+    },
+    snapshots: {
+      get: id => snapshotRequest('readonly', store => store.get(id)),
+      put: record => snapshotRequest('readwrite', store => store.put(record)),
+      delete: id => snapshotRequest('readwrite', store => store.delete(id))
+    }
+  });
+  return webBackup;
+}
+const backupFailure = (error, fallback) => ({ ok: false, error: error?.message || fallback });
 
 function downloadBlob(blob, name) {
   const url = URL.createObjectURL(blob);
@@ -124,8 +187,28 @@ if (!window.nexo) {
       catch { return { ok: false, error: 'El navegador no permitió copiar el enlace.' }; }
     },
     async openExternal(url) { window.open(url, '_blank', 'noopener,noreferrer'); return { ok: true, value: true }; },
-    async createBackup() { return { ok: false, error: 'La copia completa está disponible en Tramo Offline.' }; },
-    async restoreBackup() { return { ok: false, error: 'La restauración completa está disponible en Tramo Offline.' }; },
+    // Copias de seguridad (.tramo): se crean, se revisan antes de restaurar y se pueden deshacer.
+    async createBackup() {
+      try { const { blob, name } = await backup().create(); downloadBlob(blob, name); return { ok: true, value: name }; }
+      catch (error) { return backupFailure(error, 'No se pudo crear la copia de seguridad.'); }
+    },
+    async inspectBackup() {
+      try { const file = await pickBackupFile(); if (!file) return { ok: true, value: null }; return { ok: true, value: await backup().inspect(file) }; }
+      catch (error) { return backupFailure(error, 'No se pudo revisar la copia.'); }
+    },
+    discardBackup() { backup().discard(); return { ok: true, value: true }; },
+    async applyBackup() {
+      try { return { ok: true, value: await backup().apply() }; }
+      catch (error) { return backupFailure(error, 'No se pudo restaurar la copia.'); }
+    },
+    async restoreUndoInfo() {
+      try { return { ok: true, value: await backup().undoInfo() }; }
+      catch { return { ok: true, value: null }; }
+    },
+    async undoRestore() {
+      try { return { ok: true, value: await backup().undo() }; }
+      catch (error) { return backupFailure(error, 'No se pudo deshacer la restauración.'); }
+    },
     async openPomodoroMini() { return { ok: false, error: 'La ventana compacta está disponible en Tramo Offline.' }; },
     async closePomodoroMini() { return { ok: true, value: true }; },
     updatePomodoroMini() {},
