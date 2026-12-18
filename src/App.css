@@ -4700,3 +4700,21 @@ header h1 { font-size: 38px; font-weight: 800; letter-spacing: -.03em; line-heig
 /* Configuración · instalar Tramo como app */
 .install-preference { margin-bottom: 22px; padding-bottom: 22px; border-bottom: 1px solid var(--ui-border); }
 .install-preference .primary { margin-top: 4px; }
+/* Foto de perfil (igual que en Tramo de escritorio) */
+.profile-photo-button img { width: 100%; height: 100%; object-fit: cover; }
+.profile-photo { display: grid; justify-items: center; gap: 8px; margin: 0 auto 16px; }
+.profile-photo-button { position: relative; display: grid; place-items: center; width: var(--photo-size, 88px); height: var(--photo-size, 88px); padding: 0; border: 2px dashed var(--ui-border, #c9c7bd); border-radius: 50%; background: var(--ui-soft, #ecebe4); color: var(--ui-muted, #5d5e56); font-size: calc(var(--photo-size, 88px) * .38); font-weight: 800; cursor: pointer; transition: transform .15s ease, border-color .15s; }
+.profile-photo-button:hover { transform: scale(1.04); border-color: var(--ui-accent, #1b3b2b); }
+.profile-photo-button:focus-visible { outline: 3px solid color-mix(in srgb, var(--ui-accent, #1b3b2b) 35%, transparent); outline-offset: 3px; }
+.profile-photo-button img { border-radius: 50%; }
+.profile-photo-button i { position: absolute; right: -2px; bottom: -2px; display: grid; place-items: center; width: 30px; height: 30px; border: 3px solid var(--ui-surface, #faf9f5); border-radius: 50%; background: var(--ui-accent, #1b3b2b); color: var(--ui-on-accent, #fff); }
+.profile-photo-button i svg { width: 14px; height: 14px; fill: currentColor; }
+.profile-photo-actions { display: flex; gap: 14px; }
+.profile-photo-link { padding: 4px 6px; border: 0; background: transparent; color: var(--ui-muted, #5d5e56); font: inherit; font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.profile-photo-link:hover { color: var(--ui-text, #18181b); }
+.profile-photo-error { margin: 0; color: #b42318 !important; font-size: 12px !important; }
+.profile-photo-settings { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; }
+.profile-photo-settings .profile-photo { margin: 0; justify-items: start; }
+@media (prefers-reduced-motion: reduce) { .profile-photo-button { transition: none; } }
+.avatar { overflow: hidden; }
+.avatar img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
