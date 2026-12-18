@@ -1,5 +1,12 @@
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import App from './App';
+
+// La aplicación lee el espacio de forma asincrónica antes de mostrarse.
+async function renderApp() {
+  let view;
+  await act(async () => { view = render(<App />); });
+  return view;
+}
 import { passwordStrength, photoFromFile, readProfile, writeProfile } from './profile';
 
 const PHOTO = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
@@ -20,7 +27,7 @@ beforeEach(() => {
 });
 afterEach(() => consoleError.mockRestore());
 
-test('perfil: se guarda y se lee, y una foto inválida se descarta', () => {
+test('perfil: se guarda y se lee, y una foto inválida se descarta', async () => {
   expect(readProfile()).toEqual({ name: '', photo: '' });
   writeProfile({ name: 'Ana', photo: PHOTO });
   expect(readProfile()).toEqual({ name: 'Ana', photo: PHOTO });
@@ -30,7 +37,7 @@ test('perfil: se guarda y se lee, y una foto inválida se descarta', () => {
   expect(readProfile()).toEqual({ name: '', photo: '' });
 });
 
-test('fuerza de contraseña: mínimo de 8 y niveles orientativos', () => {
+test('fuerza de contraseña: mínimo de 8 y niveles orientativos', async () => {
   expect(passwordStrength('').level).toBe(0);
   expect(passwordStrength('corta').label).toMatch(/al menos 8/);
   expect(passwordStrength('sietete1').level).toBe(1);
@@ -47,7 +54,7 @@ test('una foto que no es JPG, PNG o WebP se rechaza', async () => {
 
 test('app: el nombre guardado en el perfil completa el espacio nuevo y se muestra con su foto', async () => {
   writeProfile({ name: 'Ana', photo: PHOTO });
-  const { container } = render(<App />);
+  const { container } = await renderApp();
   await waitFor(() => expect(window.nexo.saveWorkspace).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'Ana' })));
   expect(container.querySelector('.account-name')).toHaveTextContent('Ana');
   expect(container.querySelector('.account .avatar img')).toHaveAttribute('src', PHOTO);
@@ -55,7 +62,7 @@ test('app: el nombre guardado en el perfil completa el espacio nuevo y se muestr
 
 test('app: cambiar el nombre y quitar la foto en Configuración actualiza el perfil', async () => {
   writeProfile({ name: 'Ana', photo: PHOTO });
-  render(<App />);
+  await renderApp();
   fireEvent.click(mainNavigation().getByRole('button', { name: /^Configuración/ }));
   fireEvent.change(screen.getByLabelText('Tu nombre'), { target: { value: 'Ani' } });
   await waitFor(() => expect(readProfile().name).toBe('Ani'));

@@ -1,0 +1,142 @@
+import { createLocalAdapter } from './localAdapter';
+import { createSaveQueue } from './saveQueue';
+import { createWorkspaceStorage, readStorageMode, STORAGE_MODE_KEY } from './index';
+
+const deferred = () => { let resolve; const promise = new Promise(r => { resolve = r; }); return { promise, resolve }; };
+const flushPromises = () => new Promise(resolve => setTimeout(resolve, 0));
+
+describe('adaptador local', () => {
+  test('lee del puente aunque sea sincrónico', async () => {
+    const bridge = { readWorkspace: jest.fn(() => ({ data: { name: 'Ana' }, error: '', readOnly: false })) };
+    await expect(createLocalAdapter(() => bridge).load()).resolves.toEqual({ data: { name: 'Ana' }, error: '', readOnly: false });
+  });
+
+  test('lee del puente aunque sea asincrónico', async () => {
+    const bridge = { readWorkspace: jest.fn(async () => ({ data: { name: 'Luz' }, error: '', readOnly: false })) };
+    expect((await createLocalAdapter(() => bridge).load()).data.name).toBe('Luz');
+  });
+
+  test('si no hay puente o responde algo inválido, la lectura falla en vez de inventar un espacio vacío', async () => {
+    await expect(createLocalAdapter(() => undefined).load()).rejects.toThrow('no está disponible');
+    await expect(createLocalAdapter(() => ({ readWorkspace: () => undefined })).load()).rejects.toThrow('no está disponible');
+  });
+
+  test('inicia la escritura de inmediato, sin esperar un turno', async () => {
+    const bridge = { saveWorkspace: jest.fn(() => ({ ok: true })) };
+    const pending = createLocalAdapter(() => bridge).save({ name: 'Ana' });
+    expect(bridge.saveWorkspace).toHaveBeenCalledTimes(1);
+    await expect(pending).resolves.toEqual({ ok: true });
+  });
+
+  test('informa el error del puente y la falta de puente sin lanzar', async () => {
+    const bridge = { saveWorkspace: () => ({ ok: false, error: 'Disco lleno' }) };
+    await expect(createLocalAdapter(() => bridge).save({})).resolves.toEqual({ ok: false, error: 'Disco lleno' });
+    expect((await createLocalAdapter(() => undefined).save({})).ok).toBe(false);
+    expect((await createLocalAdapter(() => ({ saveWorkspace: () => null })).save({})).ok).toBe(false);
+  });
+});
+
+describe('cola de guardado', () => {
+  test('la primera escritura arranca de inmediato', () => {
+    const save = jest.fn(async () => ({ ok: true }));
+    createSaveQueue(save).save('a');
+    expect(save).toHaveBeenCalledWith('a');
+  });
+
+  test('guarda de a una por vez y, si llegan varios cambios, solo el más reciente', async () => {
+    const gates = [deferred(), deferred(), deferred()];
+    const calls = [];
+    const save = jest.fn(async data => { calls.push(data); await gates[calls.length - 1].promise; return { ok: true, data }; });
+    const queue = createSaveQueue(save);
+    const first = queue.save('v1');
+    const second = queue.save('v2');
+    const third = queue.save('v3');
+    await flushPromises();
+    expect(calls).toEqual(['v1']);
+    gates[0].resolve();
+    await flushPromises();
+    expect(calls).toEqual(['v1', 'v3']);
+    gates[1].resolve();
+    expect((await first).data).toBe('v1');
+    expect((await second).data).toBe('v3');
+    expect((await third).data).toBe('v3');
+    await queue.flush();
+    expect(save).toHaveBeenCalledTimes(2);
+  });
+
+  test('una escritura que falla no bloquea la siguiente ni se pierde el dato nuevo', async () => {
+    const save = jest.fn()
+      .mockRejectedValueOnce(new Error('boom'))
+      .mockResolvedValueOnce({ ok: true });
+    const queue = createSaveQueue(save, { fallbackError: 'No se pudo guardar.' });
+    expect(await queue.save('v1')).toEqual({ ok: false, error: 'No se pudo guardar.' });
+    expect(await queue.save('v2')).toEqual({ ok: true });
+    expect(save).toHaveBeenLastCalledWith('v2');
+  });
+
+  test('una respuesta inválida se trata como error', async () => {
+    const queue = createSaveQueue(async () => undefined, { fallbackError: 'Fallo' });
+    expect(await queue.save('x')).toEqual({ ok: false, error: 'Fallo' });
+  });
+
+  test('flush espera a lo pendiente', async () => {
+    const gate = deferred();
+    const queue = createSaveQueue(async () => { await gate.promise; return { ok: true }; });
+    queue.save('a'); queue.save('b');
+    let done = false;
+    queue.flush().then(() => { done = true; });
+    await flushPromises();
+    expect(done).toBe(false);
+    gate.resolve();
+    await queue.flush();
+    await flushPromises();
+    expect(done).toBe(true);
+  });
+});
+
+describe('selección de modalidad', () => {
+  const adapter = id => ({ id, load: jest.fn(async () => ({ data: { from: id }, error: '', readOnly: false })), save: jest.fn(async () => ({ ok: true })) });
+
+  test('por defecto usa la modalidad local', async () => {
+    localStorage.removeItem(STORAGE_MODE_KEY);
+    expect(readStorageMode()).toBe('local');
+    const local = adapter('local');
+    const storage = createWorkspaceStorage({ adapters: { local } });
+    expect(storage.mode).toBe('local');
+    expect((await storage.load()).data.from).toBe('local');
+  });
+
+  test('si se pide otra modalidad que existe, la aplicación no cambia: solo se cambia el adaptador', async () => {
+    const local = adapter('local'); const remote = adapter('remote');
+    const storage = createWorkspaceStorage({ adapters: { local, remote }, mode: 'remote' });
+    expect(storage.mode).toBe('remote');
+    expect((await storage.load()).data.from).toBe('remote');
+    await storage.save({ name: 'x' });
+    expect(remote.save).toHaveBeenCalledWith({ name: 'x' });
+    expect(local.save).not.toHaveBeenCalled();
+    expect(local.load).not.toHaveBeenCalled();
+  });
+
+  test('si la modalidad pedida no está disponible, usa la local y lo informa', async () => {
+    const local = adapter('local');
+    const storage = createWorkspaceStorage({ adapters: { local }, mode: 'remote' });
+    expect(storage.mode).toBe('local');
+    expect(storage.requestedMode).toBe('remote');
+    await storage.save({ name: 'x' });
+    expect(local.save).toHaveBeenCalledTimes(1);
+  });
+
+  test('rechaza adaptadores incompletos y la falta de adaptador local', () => {
+    expect(() => createWorkspaceStorage({ adapters: { local: { load: () => {} } } })).toThrow('load() y save()');
+    expect(() => createWorkspaceStorage({ adapters: { remote: adapter('remote') }, mode: 'local' })).toThrow('adaptador de almacenamiento local');
+  });
+
+  test('lee la modalidad guardada y tolera que el almacenamiento falle', () => {
+    localStorage.setItem(STORAGE_MODE_KEY, 'remote');
+    expect(readStorageMode()).toBe('remote');
+    const spy = jest.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('bloqueado'); });
+    expect(readStorageMode()).toBe('local');
+    spy.mockRestore();
+    localStorage.removeItem(STORAGE_MODE_KEY);
+  });
+});

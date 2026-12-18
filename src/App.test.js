@@ -1,5 +1,12 @@
 import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import App from './App';
+
+// La aplicación lee el espacio de forma asincrónica antes de mostrarse.
+async function renderApp() {
+  let view;
+  await act(async () => { view = render(<App />); });
+  return view;
+}
 const empty = () => ({ name: '', projects: [], tasks: [], ideas: [] });
 const localToday = () => { const date = new Date(); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; };
 const mainNavigation = () => within(screen.getByRole('navigation', { name: 'Navegación principal' }));
@@ -11,10 +18,10 @@ beforeEach(() => {
   window.nexo = { readWorkspace: jest.fn(() => ({ data: empty(), error: '', readOnly: false })), saveWorkspace: jest.fn(() => ({ ok: true })) };
   Object.defineProperty(window, 'crypto', { configurable: true, value: { randomUUID: () => 'test-task-id' } });
 });
-test('Tramo shows a 2.8-second daily glimpse and opens on Crear', () => {
+test('Tramo shows a 2.8-second daily glimpse and opens on Crear', async () => {
   jest.useFakeTimers();
   localStorage.removeItem('foco-intro-last-seen-date');
-  const app = render(<App />);
+  const app = await renderApp();
   expect(screen.getByRole('status', { name: 'Tramo' })).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: '¿Qué querés hacer?' })).toBeInTheDocument();
   expect(localStorage.getItem('foco-intro-last-seen-date')).toBe(localToday());
@@ -25,22 +32,22 @@ test('Tramo shows a 2.8-second daily glimpse and opens on Crear', () => {
   expect(screen.getByRole('heading', { name: '¿Qué querés hacer?' })).toBeInTheDocument();
   app.unmount();
   jest.useRealTimers();
-  render(<App />);
+  await renderApp();
   expect(screen.queryByRole('status', { name: 'Tramo' })).not.toBeInTheDocument();
 });
-test('mobile navigation opens Home, Projects, Create, Calendar and Profile', () => {
-  render(<App />);
+test('mobile navigation opens Home, Projects, Create, Calendar and Profile', async () => {
+  await renderApp();
   const root = document.querySelector('.app');
   for (const [label, view] of [['Inicio', 'today'], ['Proyectos', 'projects'], ['Crear', 'create'], ['Calendario', 'calendar'], ['Perfil', 'settings']]) {
     fireEvent.click(document.querySelector(`.mobile-nav-item[aria-label="${label}"]`));
     expect(root).toHaveAttribute('data-view', view);
   }
 });
-test('mobile viewport fixes app zoom at 100% and hides the zoom setting', () => {
+test('mobile viewport fixes app zoom at 100% and hides the zoom setting', async () => {
   const originalWidth = window.innerWidth;
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
   localStorage.setItem('nexo-zoom', '150');
-  const app = render(<App />);
+  const app = await renderApp();
   const root = app.container.querySelector('.app');
   expect(root).toHaveAttribute('data-zoom', '100');
   expect(root.style.zoom).toBe('100%');
@@ -53,11 +60,11 @@ test('mobile viewport fixes app zoom at 100% and hides the zoom setting', () => 
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalWidth });
 });
 
-test('desktop keeps its saved zoom control', () => {
+test('desktop keeps its saved zoom control', async () => {
   const originalWidth = window.innerWidth;
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1280 });
   localStorage.setItem('nexo-zoom', '120');
-  const app = render(<App />);
+  const app = await renderApp();
   expect(app.container.querySelector('.app')).toHaveAttribute('data-zoom', '120');
   fireEvent.click(mainNavigation().getByRole('button', { name: 'Configuración' }));
   expect(screen.getByRole('heading', { name: 'Zoom' })).toBeInTheDocument();
@@ -65,18 +72,18 @@ test('desktop keeps its saved zoom control', () => {
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalWidth });
 });
 
-test('the mobile app opens on Today', () => {
+test('the mobile app opens on Today', async () => {
   const originalWidth = window.innerWidth;
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
-  const app = render(<App />);
+  const app = await renderApp();
   expect(document.querySelector('.app')).toHaveAttribute('data-view', 'today');
   app.unmount();
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalWidth });
 });
-test('mobile Today shows a single empty state and hides the back arrow at the root', () => {
+test('mobile Today shows a single empty state and hides the back arrow at the root', async () => {
   const originalWidth = window.innerWidth;
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
-  const app = render(<App />);
+  const app = await renderApp();
   expect(app.container.querySelector('.current-leg-empty')).toBeInTheDocument();
   expect(app.container.querySelector('.today-header')).toBeNull();
   expect(within(app.container.querySelector('.today-workspace')).getAllByText('Todo despejado por acá.')).toHaveLength(1);
@@ -86,13 +93,13 @@ test('mobile Today shows a single empty state and hides the back arrow at the ro
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalWidth });
 });
 
-test.each([1, 2, 5])('mobile Today keeps %i tasks in order in dark mode', count => {
+test.each([1, 2, 5])('mobile Today keeps %i tasks in order in dark mode', async (count) => {
   const originalWidth = window.innerWidth;
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
   localStorage.setItem('nexo-theme', 'dark');
   const tasks = Array.from({ length: count }, (_, index) => ({ id: 'today-' + (index + 1), title: 'Tramo ' + (index + 1), projectId: '', date: localToday(), priority: 'none', done: false }));
   window.nexo.readWorkspace.mockReturnValue({ data: { ...empty(), tasks }, error: '', readOnly: false });
-  const app = render(<App />);
+  const app = await renderApp();
   expect(app.container.querySelector('.app')).toHaveAttribute('data-theme', 'dark');
   expect(app.container.querySelector('.current-leg .task-title')).toHaveTextContent('Tramo 1');
   if (count === 1) {
@@ -113,7 +120,7 @@ test.each([1, 2, 5])('mobile Today keeps %i tasks in order in dark mode', count 
 test('mobile quick add keeps date hidden until requested and a future date switches to Próximo', async () => {
   const originalWidth = window.innerWidth;
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
-  const app = render(<App />);
+  const app = await renderApp();
   const composer = app.container.querySelector('.today-create-content');
   const input = screen.getByRole('textbox', { name: 'Nueva tarea' });
   expect(composer).not.toHaveClass('is-expanded');
@@ -135,7 +142,7 @@ test('mobile quick add keeps date hidden until requested and a future date switc
 });
 
 test('Crear can save a task for Próximo', async () => {
-  render(<App />);
+  await renderApp();
   fireEvent.click(mainNavigation().getByRole('button', { name: 'Crear' }));
   fireEvent.change(screen.getByRole('textbox', { name: 'Nueva tarea' }), { target: { value: 'Leer el próximo capítulo' } });
   fireEvent.click(within(document.querySelector('.create-options')).getByRole('button', { name: 'Próximo' }));
@@ -145,7 +152,7 @@ test('Crear can save a task for Próximo', async () => {
   })));
 });
 test('offline app starts empty and saves a manually created task locally', async () => {
-  render(<App />);
+  await renderApp();
   expect(screen.queryByRole('region', { name: 'Asistente Gemini' })).not.toBeInTheDocument();
   expect(screen.getByRole('heading', { name: '¿Qué querés hacer?' })).toBeInTheDocument();
   fireEvent.click(mainNavigation().getByRole('button', { name: /^Hoy/ }));
@@ -159,7 +166,7 @@ test('offline app starts empty and saves a manually created task locally', async
 test.skip('Crear ofrece Hoy, carpeta y clases opcionales desde una pantalla dedicada', async () => {
   const project = { id: 'project-1', name: 'Curso', description: '', notes: '', color: 'sage', links: [], parentId: null };
   window.nexo.readWorkspace.mockReturnValue({ data: { ...empty(), projects: [project] }, error: '', readOnly: false });
-  render(<App />);
+  await renderApp();
 
   fireEvent.click(mainNavigation().getByRole('button', { name: 'Crear' }));
   expect(screen.getByRole('heading', { name: '¿Qué querés hacer?' })).toBeInTheDocument();
@@ -188,17 +195,17 @@ test.skip('Crear ofrece Hoy, carpeta y clases opcionales desde una pantalla dedi
     ]),
   })));
 });
-test('loads saved content and reports disk failures', () => {
+test('loads saved content and reports disk failures', async () => {
   window.nexo.readWorkspace.mockReturnValue({ data: { ...empty(), name: 'Usuario' }, error: '', readOnly: false });
   window.nexo.saveWorkspace.mockReturnValue({ ok: false, error: 'Disco lleno' });
-  render(<App />); fireEvent.click(mainNavigation().getByRole('button', { name: /^Hoy/ })); expect(screen.getByRole('heading', { name: 'Elegí tu próximo paso.' })).toBeInTheDocument(); expect(screen.getByRole('alert')).toHaveTextContent('Disco lleno');
+  await renderApp(); fireEvent.click(mainNavigation().getByRole('button', { name: /^Hoy/ })); expect(screen.getByRole('heading', { name: 'Elegí tu próximo paso.' })).toBeInTheDocument(); expect(screen.getByRole('alert')).toHaveTextContent('Disco lleno');
 });
-test('read-only recovery state never overwrites disk and still exposes restore controls', () => {
-  window.nexo.readWorkspace.mockReturnValue({ data: empty(), error: 'Datos dañados', readOnly: true }); render(<App />);
+test('read-only recovery state never overwrites disk and still exposes restore controls', async () => {
+  window.nexo.readWorkspace.mockReturnValue({ data: empty(), error: 'Datos dañados', readOnly: true }); await renderApp();
   expect(window.nexo.saveWorkspace).not.toHaveBeenCalled(); fireEvent.click(screen.getByRole('button', { name: 'Configuración', exact: true })); expect(screen.getByRole('button', { name: 'Restaurar copia' })).toBeInTheDocument();
 });
-test('keyboard shortcuts, zoom and tonalities can be personalized', () => {
-  render(<App />);
+test('keyboard shortcuts, zoom and tonalities can be personalized', async () => {
+  await renderApp();
   fireEvent.keyDown(window, { key: '7', ctrlKey: true });
   expect(screen.getByRole('heading', { name: 'Apariencia' })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Océano' }));
@@ -210,7 +217,7 @@ test('keyboard shortcuts, zoom and tonalities can be personalized', () => {
   expect(localStorage.getItem('nexo-theme')).toBe('ocean');
 });
 test('creates a prioritized task and displays its priority', async () => {
-  render(<App />);
+  await renderApp();
   fireEvent.keyDown(window, { key: 'n', ctrlKey: true });
   fireEvent.change(screen.getByRole('textbox', { name: 'Tarea' }), { target: { value: 'Resolver primero' } });
   fireEvent.click(screen.getByRole('radio', { name: 'Alta' }));
@@ -226,7 +233,7 @@ test('creates a prioritized task and displays its priority', async () => {
 test('quick add sends a task to a selected project horizon', async () => {
   const project = { id: 'project-1', name: 'Estudio', description: '', notes: '', color: 'sage', links: [], parentId: null };
   window.nexo.readWorkspace.mockReturnValue({ data: { ...empty(), projects: [project] }, error: '', readOnly: false });
-  render(<App />);
+  await renderApp();
 
   fireEvent.click(mainNavigation().getByRole('button', { name: /^Hoy/ }));
   fireEvent.change(screen.getByRole('textbox', { name: 'Nueva tarea' }), { target: { value: 'Preparar examen' } });
@@ -242,7 +249,7 @@ test('moves an existing task from Today to a selected project horizon', async ()
   const project = { id: 'project-1', name: 'Trabajo', description: '', notes: '', color: 'sage', links: [], parentId: null };
   const task = { id: 'task-1', title: 'Tarea suelta', projectId: '', date: '2020-01-01', priority: 'none', done: false };
   window.nexo.readWorkspace.mockReturnValue({ data: { ...empty(), projects: [project], tasks: [task] }, error: '', readOnly: false });
-  render(<App />);
+  await renderApp();
 
   fireEvent.click(mainNavigation().getByRole('button', { name: /^Hoy/ }));
   fireEvent.click(screen.getByRole('button', { name: 'Mover Tarea suelta' }));
@@ -257,7 +264,7 @@ test('moves an existing task from Today to a selected project horizon', async ()
 test('edits a task date and saves the change locally', async () => {
   const task = { id: 'task-1', title: 'Preparar informe', projectId: '', date: '2020-01-01', priority: 'none', done: false };
   window.nexo.readWorkspace.mockReturnValue({ data: { ...empty(), tasks: [task] }, error: '', readOnly: false });
-  render(<App />);
+  await renderApp();
 
   fireEvent.click(mainNavigation().getByRole('button', { name: /^Hoy/ }));
   fireEvent.click(screen.getByRole('button', { name: 'Editar Preparar informe' }));
@@ -272,7 +279,7 @@ test('edits a task date and saves the change locally', async () => {
 test('completed tasks leave the active list and can be reactivated from Completadas', async () => {
   const task = { id: 'task-1', title: 'Entregar informe', projectId: '', date: '2020-01-01', priority: 'none', done: false };
   window.nexo.readWorkspace.mockReturnValue({ data: { ...empty(), tasks: [task] }, error: '', readOnly: false });
-  render(<App />);
+  await renderApp();
 
   fireEvent.click(mainNavigation().getByRole('button', { name: /^Hoy/ }));
   fireEvent.click(screen.getByRole('checkbox', { name: 'Completar Entregar informe' }));
@@ -288,8 +295,8 @@ test('completed tasks leave the active list and can be reactivated from Completa
   expect(screen.getByText('Entregar informe')).toBeInTheDocument();
 });
 
-test('dark appearance can be selected and persists locally', () => {
-  render(<App />);
+test('dark appearance can be selected and persists locally', async () => {
+  await renderApp();
   fireEvent.click(screen.getByRole('button', { name: 'Configuración', exact: true }));
   fireEvent.click(screen.getByRole('button', { name: 'Oscuro' }));
 
@@ -298,7 +305,7 @@ test('dark appearance can be selected and persists locally', () => {
 });
 
 test('Pomodoro is optional and saves custom mode, time, blocks, completion and undo', async () => {
-  render(<App />);
+  await renderApp();
   expect(screen.queryByRole('button', { name: 'Pomodoro' })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Configuración', exact: true }));
   fireEvent.click(screen.getAllByRole('checkbox', { name: 'Activar apartado' })[0]);
@@ -331,7 +338,7 @@ test.skip('Clases creates a numbered series, edits individual classes and expose
   Object.defineProperty(window, 'crypto', { configurable: true, value: { randomUUID: () => `class-test-${++nextId}` } });
   const project = { id: 'project-1', name: 'Curso', description: '', notes: '', color: 'sage', links: [], parentId: null };
   window.nexo.readWorkspace.mockReturnValue({ data: { ...empty(), projects: [project] }, error: '', readOnly: false });
-  render(<App />);
+  await renderApp();
 
   fireEvent.click(screen.getByRole('button', { name: 'Configuración', exact: true }));
   fireEvent.click(screen.getByRole('checkbox', { name: 'Activar apartado Clases' }));
@@ -375,7 +382,7 @@ test('Pomodoro por tareas completa y actualiza una tarea guardada', async () => 
   localStorage.setItem('foco-pomodoro-tasks-mode', 'true');
   const task = { id: 'saved-task', title: 'Preparar parcial', projectId: '', date: localToday(), priority: 'high', done: false };
   window.nexo.readWorkspace.mockReturnValue({ data: { ...empty(), tasks: [task] }, error: '', readOnly: false });
-  render(<App />);
+  await renderApp();
   fireEvent.click(screen.getByRole('button', { name: 'Configuración', exact: true }));
   fireEvent.click(screen.getAllByRole('checkbox', { name: 'Activar apartado' })[0]);
   fireEvent.click(mainNavigation().getByRole('button', { name: 'Pomodoro' }));
@@ -393,7 +400,7 @@ test('Pomodoro por tareas completa y actualiza una tarea guardada', async () => 
 test('Pomodoro pause freezes the remaining time instead of resetting it', async () => {
   jest.useFakeTimers();
   try {
-    render(<App />);
+    await renderApp();
     fireEvent.click(screen.getByRole('button', { name: 'Configuración', exact: true }));
     fireEvent.click(screen.getAllByRole('checkbox', { name: 'Activar apartado' })[0]);
     fireEvent.click(mainNavigation().getByRole('button', { name: 'Pomodoro' }));
@@ -410,12 +417,12 @@ test('Pomodoro pause freezes the remaining time instead of resetting it', async 
   }
 });
 
-test('el contador de bloques usa los ciclos configurados y no cambia al completar tareas', () => {
+test('el contador de bloques usa los ciclos configurados y no cambia al completar tareas', async () => {
   const date = new Date();
   const dateKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
   const focusBlocks = Array.from({ length: 6 }, (_, index) => ({ id: `block-${index + 1}`, date: dateKey, title: `Bloque ${index + 1}`, note: '', priority: 'none', done: false }));
   window.nexo.readWorkspace.mockReturnValue({ data: { ...empty(), pomodoroSettings: { mode: 'blocks', focusMinutes: 25, breakMinutes: 5 }, focusBlocks }, error: '', readOnly: false });
-  render(<App />);
+  await renderApp();
   fireEvent.click(screen.getByRole('button', { name: 'Configuración', exact: true }));
   fireEvent.click(screen.getAllByRole('checkbox', { name: 'Activar apartado' })[0]);
   fireEvent.click(mainNavigation().getByRole('button', { name: 'Pomodoro' }));
@@ -426,7 +433,7 @@ test('el contador de bloques usa los ciclos configurados y no cambia al completa
 
 test('la primera vez, la bienvenida guía en cuatro pasos, guarda el nombre y no vuelve a aparecer', async () => {
   localStorage.removeItem('foco-welcome-seen');
-  const app = render(<App />);
+  const app = await renderApp();
   const dialog = await screen.findByRole('dialog', { name: 'Bienvenida a Tramo' });
   fireEvent.change(within(dialog).getByPlaceholderText('Tu nombre'), { target: { value: 'Gonza' } });
   fireEvent.click(within(dialog).getByRole('button', { name: 'Siguiente' }));
@@ -439,20 +446,20 @@ test('la primera vez, la bienvenida guía en cuatro pasos, guarda el nombre y no
   expect(localStorage.getItem('foco-welcome-seen')).toBe('yes');
   await waitFor(() => expect(window.nexo.saveWorkspace).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'Gonza' })));
   app.unmount();
-  render(<App />);
+  await renderApp();
   expect(screen.queryByRole('dialog', { name: 'Bienvenida a Tramo' })).not.toBeInTheDocument();
 });
 test('al actualizar se muestran las novedades una sola vez y el manual se abre desde ahí', async () => {
   localStorage.setItem('foco-whatsnew-seen-version', '1.8.3');
   window.nexo.openManual = jest.fn(() => Promise.resolve({ ok: true, value: true }));
-  const app = render(<App />);
+  const app = await renderApp();
   const dialog = await screen.findByRole('dialog', { name: /Novedades de Tramo/ });
   fireEvent.click(within(dialog).getByRole('button', { name: 'Abrir el manual (PDF)' }));
   expect(window.nexo.openManual).toHaveBeenCalled();
   fireEvent.click(within(dialog).getByRole('button', { name: 'Entendido' }));
   expect(screen.queryByRole('dialog', { name: /Novedades de Tramo/ })).not.toBeInTheDocument();
   app.unmount();
-  render(<App />);
+  await renderApp();
   expect(screen.queryByRole('dialog', { name: /Novedades de Tramo/ })).not.toBeInTheDocument();
 });
 
@@ -462,7 +469,7 @@ test('Calendario en Proyectos muestra las tareas por fecha y permite completar, 
     { id: 't1', title: 'Entregar informe', projectId: 'p1', date: dateKey, done: false, priority: 'high' },
     { id: 't2', title: 'Comprar pan', projectId: '', date: '', done: false, priority: 'none' },
   ] }, error: '', readOnly: false });
-  render(<App />);
+  await renderApp();
   fireEvent.click(mainNavigation().getByRole('button', { name: /^Calendario/ }));
   const side = within(await screen.findByRole('complementary', { name: 'Tareas del día' }, { timeout: 5000 }));
   expect(side.getByText('Entregar informe')).toBeInTheDocument();
@@ -482,7 +489,7 @@ test('Calendario, dentro de Proyectos, cambia de mes y filtra por carpeta', asyn
     { id: 't1', title: 'Entregar informe', projectId: 'p1', date: localToday(), done: false, priority: 'none' },
     { id: 't2', title: 'Pagar la luz', projectId: '', date: localToday(), done: false, priority: 'none' },
   ] }, error: '', readOnly: false });
-  render(<App />);
+  await renderApp();
   fireEvent.click(mainNavigation().getByRole('button', { name: /^Proyectos/ }));
   fireEvent.click(within(await screen.findByRole('group', { name: 'Vista de proyectos' }, { timeout: 5000 })).getByRole('button', { name: 'Calendario' }));
   const side = within(screen.getByRole('complementary', { name: 'Tareas del día' }));
@@ -499,7 +506,7 @@ test('Calendario, dentro de Proyectos, cambia de mes y filtra por carpeta', asyn
 
 test('Calendario: las metas se activan a pedido, se eligen desde hoy, dibujan el contorno y no se solapan', async () => {
   const plus = n => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-  render(<App />);
+  await renderApp();
   // el apartado Calendario del menú NO tiene metas: solo el calendario de Proyectos
   fireEvent.click(mainNavigation().getByRole('button', { name: /^Calendario/ }));
   await screen.findByRole('complementary', { name: 'Tareas del día' }, { timeout: 5000 });
@@ -555,7 +562,7 @@ const lastSaved = () => window.nexo.saveWorkspace.mock.calls.at(-1)[0];
 
 test('Videos muestra las carpetas con su cantidad y entra a una carpeta', async () => {
   withVideos([videoItem(), videoItem({ id: 'video-2', title: 'Sin carpeta', folderId: '' })]);
-  render(<App />); await openVideos();
+  await renderApp(); await openVideos();
   const cards = within(screen.getByLabelText('Carpetas de videos'));
   expect(cards.getByRole('button', { name: /Todos los videos/ })).toHaveTextContent('2 videos');
   expect(cards.getByRole('button', { name: /Clases/ })).toHaveTextContent('1 video');
@@ -569,7 +576,7 @@ test('Videos muestra las carpetas con su cantidad y entra a una carpeta', async 
 
 test('Videos guarda un enlace nuevo en la carpeta elegida', async () => {
   withVideos([]);
-  render(<App />); await openVideos();
+  await renderApp(); await openVideos();
   fireEvent.click(screen.getByRole('button', { name: 'Agregar video' }));
   fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Clase de física' } });
   fireEvent.change(screen.getByLabelText('Dirección web'), { target: { value: 'https://example.com/fisica' } });
@@ -580,7 +587,7 @@ test('Videos guarda un enlace nuevo en la carpeta elegida', async () => {
 
 test('Videos no guarda direcciones que no sean http o https', async () => {
   withVideos([]);
-  render(<App />); await openVideos();
+  await renderApp(); await openVideos();
   const before = window.nexo.saveWorkspace.mock.calls.length;
   fireEvent.click(screen.getByRole('button', { name: 'Agregar video' }));
   fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Peligroso' } });
@@ -592,7 +599,7 @@ test('Videos no guarda direcciones que no sean http o https', async () => {
 
 test('Videos: marcar Visto lo guarda y la nota se escribe desde Vistos', async () => {
   withVideos();
-  render(<App />); await openVideos();
+  await renderApp(); await openVideos();
   fireEvent.click(within(screen.getByLabelText('Carpetas de videos')).getByRole('button', { name: /Clases/ }));
   fireEvent.click(await screen.findByRole('checkbox', { name: 'Marcar Clase de química como visto' }));
   await waitFor(() => expect(lastSaved().videos[0].watched).toBe(true));
@@ -604,7 +611,7 @@ test('Videos: marcar Visto lo guarda y la nota se escribe desde Vistos', async (
 
 test('Videos: la nota solo se muestra en Vistos y se limita a 4000 caracteres', async () => {
   withVideos([videoItem({ watched: true, note: 'Útil' })]);
-  render(<App />); await openVideos();
+  await renderApp(); await openVideos();
   fireEvent.click(within(screen.getByLabelText('Carpetas de videos')).getByRole('button', { name: /Clases/ }));
   await screen.findByRole('heading', { name: 'Clase de química' });
   expect(screen.queryByLabelText('Tu nota')).not.toBeInTheDocument();
@@ -616,7 +623,7 @@ test('Videos: la nota solo se muestra en Vistos y se limita a 4000 caracteres', 
 
 test('Videos edita y elimina un video con confirmación', async () => {
   withVideos();
-  render(<App />); await openVideos();
+  await renderApp(); await openVideos();
   fireEvent.click(within(screen.getByLabelText('Carpetas de videos')).getByRole('button', { name: /Clases/ }));
   fireEvent.click(await screen.findByRole('button', { name: 'Editar Clase de química' }));
   fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Química 2' } });
@@ -630,7 +637,7 @@ test('Videos edita y elimina un video con confirmación', async () => {
 
 test('Videos crea carpetas y rechaza nombres repetidos', async () => {
   withVideos([]);
-  render(<App />); await openVideos();
+  await renderApp(); await openVideos();
   fireEvent.click(screen.getByRole('button', { name: /Nueva carpeta/ }));
   fireEvent.change(screen.getByLabelText('Nombre de la carpeta'), { target: { value: 'clases' } });
   fireEvent.click(screen.getByRole('button', { name: 'Crear carpeta' }));
@@ -641,7 +648,7 @@ test('Videos crea carpetas y rechaza nombres repetidos', async () => {
 });
 
 test('guardado: cada cambio se guarda y un error de disco se muestra', async () => {
-  render(<App />);
+  await renderApp();
   const create = () => within(document.querySelector('.create-composer')).getByRole('button', { name: /^Crear/ });
   fireEvent.change(screen.getByRole('textbox', { name: 'Nueva tarea' }), { target: { value: 'Una' } });
   fireEvent.click(create());
@@ -653,12 +660,12 @@ test('guardado: cada cambio se guarda y un error de disco se muestra', async () 
 });
 test('guardado: si saveWorkspace lanza una excepción, la app avisa sin cerrarse', async () => {
   window.nexo.saveWorkspace.mockImplementation(() => { throw new Error('boom'); });
-  render(<App />);
+  await renderApp();
   expect(await screen.findByRole('alert')).toHaveTextContent('No se pudieron guardar los cambios');
 });
 
 test('Configuración ofrece instalar Tramo como app cuando el navegador lo permite', async () => {
-  render(<App />);
+  await renderApp();
   fireEvent.click(mainNavigation().getByRole('button', { name: /^Configuración/ }));
   expect(screen.queryByRole('button', { name: 'Instalar Tramo' })).not.toBeInTheDocument();
   const prompt = jest.fn();
@@ -683,7 +690,7 @@ const tomorrowKey = () => { const d = new Date(); d.setDate(d.getDate() + 1); re
 
 test('Proyecto vacío: solo tareas y chips de descubrimiento; las tarjetas aparecen al crear el primer elemento', async () => {
   window.nexo.readWorkspace.mockReturnValue({ data: { ...empty(), projects: [projectFixture()] }, error: '', readOnly: false });
-  render(<App />);
+  await renderApp();
   await openProjectNamed('Gestión');
   expect(screen.queryByRole('region', { name: 'Subcarpetas' })).not.toBeInTheDocument();
   expect(screen.queryByRole('region', { name: 'Notas del proyecto' })).not.toBeInTheDocument();
@@ -713,7 +720,7 @@ test('Proyecto con subcarpetas: filtra las tareas, muestra el filtro en el bread
     { id: 't2', title: 'Tarea de desarrollo', projectId: 's1', date: today, done: false, priority: 'none' },
     { id: 't3', title: 'Tarea hecha', projectId: 'p1', date: '', done: true, priority: 'none' },
   ] }, error: '', readOnly: false });
-  render(<App />);
+  await renderApp();
   await openProjectNamed('Gestión');
   const subfolders = within(screen.getByRole('region', { name: 'Subcarpetas' }));
   expect(screen.getByText('Tarea general')).toBeInTheDocument();
@@ -738,7 +745,7 @@ test('Proyecto con subcarpetas: filtra las tareas, muestra el filtro en el bread
 
 test('Proyecto: crear tareas con fecha y subcarpeta, y varias a la vez', async () => {
   window.nexo.readWorkspace.mockReturnValue({ data: { ...empty(), projects: [projectFixture(), projectFixture({ id: 's1', name: 'Diseño', parentId: 'p1' })] }, error: '', readOnly: false });
-  render(<App />);
+  await renderApp();
   await openProjectNamed('Gestión');
   fireEvent.change(screen.getByRole('textbox', { name: 'Nueva tarea del proyecto' }), { target: { value: 'Definir paleta' } });
   fireEvent.click(screen.getByRole('button', { name: 'Mañana' }));
@@ -761,7 +768,7 @@ test('Proyecto con muchas tareas: agrupa por subcarpeta, busca y muestra más de
     ...Array.from({ length: 6 }, (_, i) => ({ id: 'w' + i, title: 'Web ' + (i + 1), projectId: 's1', date: '', done: false, priority: 'none' })),
   ];
   window.nexo.readWorkspace.mockReturnValue({ data: { ...empty(), projects: [projectFixture(), web], tasks }, error: '', readOnly: false });
-  render(<App />);
+  await renderApp();
   await openProjectNamed('Gestión');
   const titles = region => within(region).queryAllByRole('button', { name: /^Editar nombre:/ });
   // más de 10 pendientes y hay subfolders: entra agrupada, y compacta sola (más de 15)

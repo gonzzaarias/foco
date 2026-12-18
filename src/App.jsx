@@ -4,6 +4,7 @@ import './App.css';
 import BackupControls from './BackupControls';
 import ProfilePhoto from './ProfilePhoto';
 import { profileInitial, readProfile, writeProfile } from './profile';
+import { workspaceStorage } from './storage';
 import Pomodoro from './Pomodoro';
 import { APP_STAGE, APP_VERSION } from './release';
 import { TramoMark, Wordmark, TramoIntro } from './TramoMark';
@@ -132,10 +133,18 @@ const priorities = {
     order: 3,
   }
 }
-function readWorkspace() {
+// Carga el espacio desde la capa de almacenamiento. Si no se puede leer, la vista queda en solo lectura
+// y no se escribe nada, para no pisar los datos que haya guardados.
+async function loadWorkspace() {
   try {
-    const result = window.nexo.readWorkspace();
-    return { ...result, data: normalizeWorkspace(result.data) };
+    const result = await workspaceStorage.load();
+    const unreadable = !result.data || typeof result.data !== 'object';
+    return {
+      ...result,
+      data: normalizeWorkspace(unreadable ? {} : result.data),
+      readOnly: Boolean(result.readOnly) || unreadable,
+      error: result.error || (unreadable ? 'No se pudieron leer los datos guardados.' : '')
+    };
   } catch {
     return {
       data: initial, error: 'Abrí Tramo desde la aplicación de escritorio para guardar tus datos.', readOnly: true
@@ -180,8 +189,20 @@ function ViewLoading() {
 const CLASES_DISPONIBLES = false;
 
 function App() {
+  const [initialLoaded, setInitialLoaded] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    loadWorkspace().then(result => { if (alive) setInitialLoaded(result); });
+    return () => { alive = false; };
+  }, []);
+  // Hasta leer el espacio no se muestra la aplicación: así nunca se guarda un espacio vacío por error.
+  if (!initialLoaded) return <div className="app-loading" role="status" aria-label="Cargando Tramo" />;
+  return <AppContent initialLoaded={initialLoaded} />;
+}
+
+function AppContent({ initialLoaded }) {
   const initialView = window.innerWidth <= 700 ? 'today' : 'create';
-  const [loaded, setLoaded] = useState(readWorkspace);
+  const [loaded, setLoaded] = useState(initialLoaded);
   const [data, setData] = useState(loaded.data);
   const [profilePhoto, setProfilePhoto] = useState(() => readProfile().photo);
   const [storageError, setStorageError] = useState(loaded.error);
@@ -376,11 +397,12 @@ function App() {
   useEffect(() => { localStorage.setItem('foco-bulk-tasks-enabled', String(bulkTasksEnabled)); }, [bulkTasksEnabled]);
   useEffect(() => { setSubfolderFilter(null); }, [selected]);
   useEffect(() => {
-    if (loaded.readOnly) return;
-    try {
-      const result = window.nexo.saveWorkspace(data);
-      setStorageError(result.ok ? loaded.error || '' : result.error);
-    } catch { setStorageError('No se pudieron guardar los cambios. Revisá el espacio disponible en tu equipo.'); }
+    if (loaded.readOnly) return undefined;
+    let current = true;
+    workspaceStorage.save(data).then(result => {
+      if (current) setStorageError(result.ok ? loaded.error || '' : result.error);
+    });
+    return () => { current = false; };
   }, [data, loaded.error, loaded.readOnly]);
   const project = data.projects.find(p => p.id === selected);
   const overdueTasks = data.tasks.filter(t => !t.done && t.date && t.date < today());
