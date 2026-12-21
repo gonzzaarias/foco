@@ -4734,3 +4734,13 @@ header h1 { font-size: 38px; font-weight: 800; letter-spacing: -.03em; line-heig
 .onboarding-mode.is-selected { border-color: var(--accent, #9E472A); }
 .onboarding-mode.is-selected em { color: var(--accent, #9E472A); }
 .onboarding-mode.is-disabled { opacity: .72; }
+/* Recorrido interactivo */
+.tour-layer { position: fixed; inset: 0; z-index: 70; }
+.tour-shade { position: fixed; background: rgba(25, 61, 53, .5); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.tour-hole { position: fixed; border-radius: 16px; box-shadow: 0 0 0 2px var(--ui-surface), 0 0 0 4px var(--accent); }
+.tour-card { position: fixed; padding: 16px 18px 14px; border-radius: 16px; background: var(--ui-surface); color: var(--ui-text); box-shadow: 0 18px 50px rgba(25, 61, 53, .35); }
+.tour-card h2 { margin: 2px 0 6px; font-size: 18px; }
+.tour-count { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--ui-muted); }
+.tour-text { margin: 0 0 14px; font-size: 13px; line-height: 1.55; color: var(--ui-muted); }
+.tour-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.tour-actions > span { display: flex; gap: 8px; }

@@ -48,7 +48,7 @@ function WebStorageStep() {
   </div>;
 }
 
-export function Welcome({ name, setName, onFinish, openManual, manualError }) {
+export function Welcome({ name, setName, onFinish, onSkip = onFinish, openManual, manualError }) {
   const web = isWebApp();
   const [step, setStep] = useState(0);
   const [copied, setCopied] = useState(false);
@@ -60,7 +60,7 @@ export function Welcome({ name, setName, onFinish, openManual, manualError }) {
       setCopied(true);
     } catch { setCopied(false); }
   };
-  return <Overlay label="Bienvenida a Tramo" onClose={onFinish}>
+  return <Overlay label="Bienvenida a Tramo" onClose={onSkip}>
     <div className="onboarding-progress" aria-label={`Paso ${step + 1} de ${steps}`}>
       {Array.from({ length: steps }, (_, index) => <span key={index} className={index <= step ? 'on' : ''} />)}
     </div>
@@ -98,7 +98,7 @@ export function Welcome({ name, setName, onFinish, openManual, manualError }) {
       {manualError && <p role="alert" className="warning">{manualError}</p>}
     </div>}
     <div className="onboarding-footer">
-      {step > 0 ? <button type="button" className="text-button" onClick={() => setStep(step - 1)}>Atrás</button> : <button type="button" className="text-button" onClick={onFinish}>Saltar</button>}
+      {step > 0 ? <button type="button" className="text-button" onClick={() => setStep(step - 1)}>Atrás</button> : <button type="button" className="text-button" onClick={onSkip}>Saltar</button>}
       {step < steps - 1 ? <button type="button" className="primary" onClick={next}>Siguiente</button> : <button type="button" className="primary" onClick={onFinish}>Entrar a Tramo</button>}
     </div>
   </Overlay>;
