@@ -216,20 +216,32 @@ async function rewrap(descriptor, keys, { password, iterations, minPasswordLengt
   return next;
 }
 
+// Comprueba que el descriptor nuevo realmente se abre con la contraseña nueva, en los dos dominios. Se hace ANTES de
+// guardarlo: si falla, no se escribe nada y sigue valiendo la contraseña anterior. Devuelve las claves abiertas.
+async function verifyRewrapped(next, password) {
+  try { return await openDomains(next, 'password', password, false); }
+  catch { throw new CryptoError('verify-failed', 'No se pudo verificar la contraseña nueva. Se conserva la anterior y tus datos no cambiaron.'); }
+}
+
 // Cambiar la contraseña solo vuelve a envolver las claves de datos: los datos cifrados no se tocan.
 export async function changePassword(descriptor, currentPassword, newPassword, { throttle, ...options } = {}) {
+  checkPassword(newPassword, options.minPasswordLength ?? DEFAULT_MIN_PASSWORD_LENGTH);
   return guarded(throttle, async () => {
     const keys = await openDomains(descriptor, 'password', currentPassword, true); // extraíbles solo dentro de esta función
-    return rewrap(descriptor, keys, { ...options, password: newPassword });
+    const next = await rewrap(descriptor, keys, { ...options, password: newPassword });
+    await verifyRewrapped(next, newPassword);
+    return next;
   });
 }
 
 // "Olvidé mi contraseña": el código de recuperación abre la bóveda y permite fijar una contraseña nueva.
 export async function resetPasswordWithRecoveryCode(descriptor, code, newPassword, { throttle, ...options } = {}) {
+  checkPassword(newPassword, options.minPasswordLength ?? DEFAULT_MIN_PASSWORD_LENGTH);
   return guarded(throttle, async () => {
     const keys = await openDomains(descriptor, 'recovery', code, true);
-    const next = await rewrap(descriptor, keys, { ...options, password: newPassword });
-    return { descriptor: next, session: await unlockWithPassword(next, newPassword) };
+    const next = await rewrap(descriptor, keys, { ...options, password: newPassword }); // el código de recuperación sigue vigente
+    const opened = await verifyRewrapped(next, newPassword);
+    return { descriptor: next, session: createSession(next.keyId, opened.general) };
   });
 }
 

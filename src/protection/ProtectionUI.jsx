@@ -36,6 +36,7 @@ export function CoverOverlay({ visible }) {
 // Formulario de desbloqueo (contraseña o código de recuperación).
 export function LockPanel({ space, onUnlocked, title = 'Contenido protegido', hint }) {
   const [useCode, setUseCode] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const [secret, setSecret] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -51,16 +52,49 @@ export function LockPanel({ space, onUnlocked, title = 'Contenido protegido', hi
       setError(errorText(cause, 'No se pudo desbloquear.'));
     } finally { setBusy(false); }
   };
+  if (resetting) return <ResetPasswordForm space={space} onUnlocked={onUnlocked} onCancel={() => setResetting(false)} title={title} />;
   return <form className="lock-panel" onSubmit={submit} aria-label="Desbloquear contenido protegido">
     <span className="lock-panel-icon"><LockIcon size={22} /></span>
     <h2>{title}</h2>
     {hint && <p className="muted">{hint}</p>}
     <label>{useCode ? 'Código de recuperación' : 'Contraseña'}<input type={useCode ? 'text' : 'password'} autoComplete={useCode ? 'off' : 'current-password'} autoCapitalize="off" spellCheck="false" value={secret} onChange={event => setSecret(event.target.value)} disabled={busy} /></label>
     {error && <p role="alert" className="warning">{error}</p>}
-    <div className="lock-panel-actions"><button type="submit" className="primary" disabled={busy || !secret}>{busy ? 'Desbloqueando…' : 'Desbloquear'}</button><button type="button" className="secondary" onClick={() => { setUseCode(value => !value); setSecret(''); setError(''); }}>{useCode ? 'Usar mi contraseña' : 'Usar código de recuperación'}</button></div>
+    <div className="lock-panel-actions"><button type="submit" className="primary" disabled={busy || !secret}>{busy ? 'Desbloqueando…' : 'Desbloquear'}</button><button type="button" className="secondary" onClick={() => { setUseCode(value => !value); setSecret(''); setError(''); }}>{useCode ? 'Usar mi contraseña' : 'Usar código de recuperación'}</button>{!useCode && <button type="button" className="secondary" onClick={() => { setResetting(true); setSecret(''); setError(''); }}>Olvidé mi contraseña</button>}</div>
   </form>;
 }
 
+// «Olvidé mi contraseña»: con el código de recuperación se elige una contraseña nueva (con confirmación) y se desbloquea con ella.
+// El código de recuperación sigue siendo el mismo.
+function ResetPasswordForm({ space, onUnlocked, onCancel, title }) {
+  const [code, setCode] = useState('');
+  const [password, setPassword] = useState('');
+  const [repeat, setRepeat] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const submit = async event => {
+    event.preventDefault();
+    if (busy || !code.trim() || !password) return;
+    if (password !== repeat) { setError('Las contraseñas no coinciden.'); return; }
+    setBusy(true); setError('');
+    try {
+      const result = await space.resetAndUnlock(code, password);
+      setCode(''); setPassword(''); setRepeat('');
+      onUnlocked?.(result.protectedPart);
+    } catch (cause) {
+      setError(errorText(cause, 'No se pudo restablecer la contraseña.'));
+    } finally { setBusy(false); }
+  };
+  return <form className="lock-panel" onSubmit={submit} aria-label="Restablecer contraseña">
+    <span className="lock-panel-icon"><LockIcon size={22} /></span>
+    <h2>{title}</h2>
+    <p className="muted">Ingresá tu código de recuperación y elegí una contraseña nueva. El código de recuperación sigue siendo el mismo.</p>
+    <label>Código de recuperación<input type="text" autoComplete="off" autoCapitalize="off" spellCheck="false" value={code} onChange={event => setCode(event.target.value)} disabled={busy} /></label>
+    <label>Contraseña nueva (mínimo 8 caracteres)<input type="password" autoComplete="new-password" value={password} onChange={event => setPassword(event.target.value)} disabled={busy} /></label>
+    <label>Repetir contraseña<input type="password" autoComplete="new-password" value={repeat} onChange={event => setRepeat(event.target.value)} disabled={busy} /></label>
+    {error && <p role="alert" className="warning">{error}</p>}
+    <div className="lock-panel-actions"><button type="submit" className="primary" disabled={busy || !code.trim() || !password || !repeat}>{busy ? 'Restableciendo…' : 'Restablecer y desbloquear'}</button><button type="button" className="secondary" disabled={busy} onClick={onCancel}>Volver</button></div>
+  </form>;
+}
 
 // Reemplaza la vista de una sección protegida mientras está bloqueada.
 export function ProtectedGate({ space, sectionLabel, onUnlocked }) {
@@ -155,7 +189,7 @@ export function ProtectionSettings({ space, phase, data, setData, files, onActiv
   const [password, setPassword] = useState(''); const [confirm, setConfirm] = useState('');
   const [step, setStep] = useState('form'); const [code, setCode] = useState(''); const [saved, setSaved] = useState(false);
   const [message, setMessage] = useState(''); const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
-  const [currentPassword, setCurrentPassword] = useState(''); const [newPassword, setNewPassword] = useState('');
+  const [currentPassword, setCurrentPassword] = useState(''); const [newPassword, setNewPassword] = useState(''); const [repeatPassword, setRepeatPassword] = useState('');
   const run = async (action, done) => { setBusy(true); setError(''); setMessage(''); try { const result = await action(); if (done) done(result); } catch (cause) { setError(errorText(cause, 'No se pudo completar la acción.')); } finally { setBusy(false); } };
 
   if (!supported) return <div className="preference-section protection-settings"><h2>Proteger secciones</h2><p className="muted">Este navegador no ofrece el cifrado o el almacenamiento que hacen falta para proteger secciones.</p></div>;
@@ -219,8 +253,9 @@ export function ProtectionSettings({ space, phase, data, setData, files, onActiv
     <details className="protection-advanced"><summary>Contraseña y código de recuperación</summary>
       <label>Contraseña actual<input type="password" autoComplete="current-password" value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} disabled={busy} /></label>
       <label>Contraseña nueva<input type="password" autoComplete="new-password" value={newPassword} onChange={event => setNewPassword(event.target.value)} disabled={busy} /></label>
+      <label>Repetir contraseña<input type="password" autoComplete="new-password" value={repeatPassword} onChange={event => setRepeatPassword(event.target.value)} disabled={busy} /></label>
       <div className="lock-panel-actions">
-        <button type="button" className="secondary" disabled={busy || !currentPassword || !newPassword} onClick={() => run(() => space.changePassword(currentPassword, newPassword), () => { setCurrentPassword(''); setNewPassword(''); setMessage('Contraseña cambiada.'); })}>Cambiar contraseña</button>
+        <button type="button" className="secondary" disabled={busy || !currentPassword || !newPassword || !repeatPassword} onClick={() => { if (newPassword !== repeatPassword) { setMessage(''); setError('Las contraseñas no coinciden.'); return; } run(() => space.changePassword(currentPassword, newPassword), () => { setCurrentPassword(''); setNewPassword(''); setRepeatPassword(''); setMessage('Contraseña cambiada.'); }); }}>Cambiar contraseña</button>
         <button type="button" className="secondary" disabled={busy || !currentPassword} onClick={() => run(() => space.regenerateRecoveryCode(currentPassword), result => { setCode(result.recoveryCode); setCurrentPassword(''); setMessage('Código nuevo generado. El anterior dejó de servir.'); })}>Generar código nuevo</button>
       </div>
       {code && <p><code aria-label="Código de recuperación nuevo">{code}</code></p>}

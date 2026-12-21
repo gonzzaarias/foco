@@ -365,6 +365,24 @@ describe('dominio protegido (dos claves, una contraseña)', () => {
     expect(await (await unlockDomains(fresh.descriptor, { recoveryCode: fresh.recoveryCode })).protected.openWorkspace(p)).toEqual({ keep: 'protegido' });
     await failsWith(unlockDomains(fresh.descriptor, { recoveryCode }), 'invalid-recovery-code');
   });
+  test('la contraseña nueva se verifica en los dos dominios y el código de recuperación sigue vigente tras el reinicio', async () => {
+    const { descriptor, recoveryCode, session, protectedSession } = await makeTwo();
+    const g = await session.sealWorkspace({ a: 1 }); const p = await protectedSession.sealWorkspace({ b: 2 });
+    const changed = await changePassword(descriptor, PASSWORD, 'nueva contraseña 1', FAST);
+    const opened = await unlockDomains(changed, { password: 'nueva contraseña 1' });
+    expect(await opened.general.openWorkspace(g)).toEqual({ a: 1 });
+    expect(await opened.protected.openWorkspace(p)).toEqual({ b: 2 });
+    await failsWith(unlockDomains(changed, { password: PASSWORD }), 'invalid-password');
+    const reset = await resetPasswordWithRecoveryCode(changed, recoveryCode, 'nueva contraseña 2', FAST);
+    expect(reset.session).toBeTruthy();
+    expect(await (await unlockDomains(reset.descriptor, { recoveryCode })).protected.openWorkspace(p)).toEqual({ b: 2 }); // mismo código
+  });
+  test('una contraseña nueva demasiado corta se rechaza antes de derivar nada, al cambiar y al reiniciar', async () => {
+    const { descriptor, recoveryCode } = await makeTwo();
+    await failsWith(changePassword(descriptor, PASSWORD, 'corta', FAST), 'weak-password');
+    await failsWith(resetPasswordWithRecoveryCode(descriptor, recoveryCode, 'corta', FAST), 'weak-password');
+    expect(await unlockDomains(descriptor, { password: PASSWORD })).toBeTruthy(); // nada cambió
+  });
   test('un dominio protegido alterado o inválido se detecta', async () => {
     const { descriptor } = await makeTwo();
     const broken = clone(descriptor); delete broken.protectedDomain.recovery;

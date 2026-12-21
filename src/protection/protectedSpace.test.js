@@ -4,6 +4,7 @@ import { createVaultStore } from './vaultStore';
 import { createLockClock } from './lockClock';
 import { createFileVault } from './fileVault';
 import { useCrypto } from '../crypto/webCrypto';
+import * as realVault from '../crypto/vault';
 
 const idb = require('./testIdb');
 const { webcrypto } = require('crypto');
@@ -424,5 +425,71 @@ describe('marca de espacio completo (evita pisar lo protegido con una vista parc
     const ctx = setup(); await activate(ctx);
     const full = { ...workspace(), protection: { collections: ['projects'], session: ctx.space.sessionToken() } };
     expect(ctx.space.lockedView(full).protection).toEqual({ collections: ['projects'] });
+  });
+});
+
+describe('«Olvidé mi contraseña» y confirmación al cambiarla', () => {
+  const NEW = 'otra contraseña 77';
+  const wrongCode = code => code.slice(0, -1) + (code.slice(-1) === 'A' ? 'B' : 'A');
+
+  test('restablecer con el código verifica la contraseña nueva, desbloquea y conserva el código vigente', async () => {
+    const ctx = setup(); const code = await activate(ctx);
+    const again = ctx.restart(); await again.init();
+    expect(again.phase).toBe('locked');
+    const result = await again.resetAndUnlock(code, NEW);
+    expect(again.phase).toBe('unlocked');
+    expect(result.protectedPart.tasks.some(task => task.title === CANARY.task)).toBe(true);
+    // La contraseña anterior ya no sirve, la nueva sí, y el mismo código de recuperación sigue abriendo la bóveda.
+    const second = ctx.restart(); await second.init();
+    await expect(second.unlock({ password: PASSWORD })).rejects.toMatchObject({ code: 'invalid-password' });
+    const third = ctx.restart(); await third.init();
+    expect((await third.unlock({ password: NEW })).protectedPart.projects[0].name).toBe(CANARY.project);
+    const fourth = ctx.restart(); await fourth.init();
+    expect((await fourth.unlock({ recoveryCode: code })).protectedPart.projects[0].name).toBe(CANARY.project);
+  });
+
+  test('un código incorrecto no cambia nada: sigue bloqueado y la contraseña anterior funciona', async () => {
+    const ctx = setup(); const code = await activate(ctx);
+    const again = ctx.restart(); await again.init();
+    const before = JSON.stringify(await ctx.store.readDescriptor());
+    await expect(again.resetAndUnlock(wrongCode(code), NEW)).rejects.toThrow();
+    expect(again.phase).toBe('locked');
+    expect(JSON.stringify(await ctx.store.readDescriptor())).toBe(before);
+    expect((await again.unlock({ password: PASSWORD })).ok).toBe(true);
+  });
+
+  test('una contraseña nueva demasiado corta se rechaza sin tocar la bóveda', async () => {
+    const ctx = setup(); const code = await activate(ctx);
+    const again = ctx.restart(); await again.init();
+    const before = JSON.stringify(await ctx.store.readDescriptor());
+    await expect(again.resetAndUnlock(code, 'corta')).rejects.toMatchObject({ code: 'weak-password' });
+    expect(JSON.stringify(await ctx.store.readDescriptor())).toBe(before);
+    expect(again.phase).toBe('locked');
+    expect((await again.unlock({ password: PASSWORD })).ok).toBe(true);
+  });
+
+  test('restablecer solo se ofrece con el espacio bloqueado', async () => {
+    const ctx = setup(); const code = await activate(ctx);
+    expect(ctx.space.phase).toBe('unlocked');
+    await expect(ctx.space.resetAndUnlock(code, NEW)).rejects.toMatchObject({ code: 'state' });
+  });
+
+  test('cambiar la contraseña con una nueva demasiado corta no cambia nada', async () => {
+    const ctx = setup(); await activate(ctx);
+    const before = JSON.stringify(await ctx.store.readDescriptor());
+    await expect(ctx.space.changePassword(PASSWORD, 'corta')).rejects.toMatchObject({ code: 'weak-password' });
+    expect(JSON.stringify(await ctx.store.readDescriptor())).toBe(before);
+  });
+
+  test('si la verificación de la contraseña nueva falla, no se guarda el descriptor y la anterior sigue valiendo', async () => {
+    const ctx = setup(); await activate(ctx);
+    const failing = { ...realVault, changePassword: async () => { throw Object.assign(new Error('No se pudo verificar la contraseña nueva.'), { code: 'verify-failed' }); } };
+    const space = createProtectedSpace({ store: ctx.store, plain: ctx.plain, clock: createLockClock({ now: () => ctx.time.t }), kdfIterations: 1000, vault: failing });
+    await space.init();
+    const before = JSON.stringify(await ctx.store.readDescriptor());
+    await expect(space.changePassword(PASSWORD, NEW)).rejects.toMatchObject({ code: 'verify-failed' });
+    expect(JSON.stringify(await ctx.store.readDescriptor())).toBe(before);
+    const again = ctx.restart(); await again.init();
+    expect((await again.unlock({ password: PASSWORD })).protectedPart.projects[0].name).toBe(CANARY.project);
   });
 });

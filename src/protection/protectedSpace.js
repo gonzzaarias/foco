@@ -200,6 +200,14 @@ export function createProtectedSpace({
       const next = await vault.changePassword(descriptor, currentPassword, newPassword, { throttle, ...(kdfIterations ? { iterations: kdfIterations } : {}) });
       await store.writeDescriptor(next); descriptor = next; return { ok: true };
     },
+    // «Olvidé mi contraseña»: el código de recuperación fija una contraseña nueva, se verifica y se desbloquea con ella.
+    // El descriptor solo se guarda después de comprobar que la contraseña nueva abre la bóveda. El código sigue vigente.
+    async resetAndUnlock(code, newPassword) {
+      if (phase !== 'locked') throw new SpaceError('state', 'No hay nada para desbloquear.');
+      const result = await vault.resetPasswordWithRecoveryCode(descriptor, code, newPassword, { throttle, ...(kdfIterations ? { iterations: kdfIterations } : {}), ...(minPasswordLength ? { minPasswordLength } : {}) });
+      await store.writeDescriptor(result.descriptor); descriptor = result.descriptor;
+      return this.unlock({ password: newPassword });
+    },
     async resetPasswordWithRecoveryCode(code, newPassword) {
       const result = await vault.resetPasswordWithRecoveryCode(descriptor, code, newPassword, { throttle, ...(kdfIterations ? { iterations: kdfIterations } : {}) });
       await store.writeDescriptor(result.descriptor); descriptor = result.descriptor; return { ok: true };
