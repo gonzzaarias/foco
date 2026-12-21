@@ -1,3 +1,4 @@
+/* global globalThis */
 // Primitivas de cifrado de Tramo web y móvil sobre la API WebCrypto del navegador.
 // Este archivo no guarda nada ni conoce la interfaz: solo cifra, descifra y envuelve claves.
 //

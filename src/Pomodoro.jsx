@@ -9,7 +9,7 @@ const PRIORITIES = [
   ['none', 'Normal'],
 ];
 
-function Pomodoro({ date, settings, blocks, tasks = [], tasksModeEnabled = false, onSettingsChange, onBlocksChange, onTaskToggle }) {
+function Pomodoro({ date, settings, blocks, tasks = [], tasksModeEnabled = false, onSettingsChange, onBlocksChange, onTaskToggle, onUntrackedFocus }) {
   const [phase, setPhase] = useState('focus');
   const [cycleNumber, setCycleNumber] = useState(1);
   const [remaining, setRemaining] = useState(settings.focusMinutes * 60);
@@ -28,6 +28,8 @@ function Pomodoro({ date, settings, blocks, tasks = [], tasksModeEnabled = false
   const focusSessionTaskId = useRef('');
   const blocksRef = useRef(blocks);
   const onBlocksChangeRef = useRef(onBlocksChange);
+  const onUntrackedFocusRef = useRef(onUntrackedFocus);
+  onUntrackedFocusRef.current = onUntrackedFocus;
   blocksRef.current = blocks;
   onBlocksChangeRef.current = onBlocksChange;
   const lastDuration = useRef(phase === 'focus' ? settings.focusMinutes : settings.breakMinutes);
@@ -93,6 +95,8 @@ function Pomodoro({ date, settings, blocks, tasks = [], tasksModeEnabled = false
         const nextPhase = finishedPhase === 'focus' ? 'break' : 'focus';
         if (finishedPhase === 'focus' && settings.mode === 'tasks' && focusSessionTaskId.current) {
           const countedTaskId = focusSessionTaskId.current;
+          // Si el bloque ya no está en pantalla (su tarea quedó protegida y bloqueada), la sesión se guarda en una cola en memoria.
+          if (!blocksRef.current.some(block => block.id === countedTaskId)) onUntrackedFocusRef.current?.(countedTaskId);
           onBlocksChangeRef.current(blocksRef.current.map(block => block.id === countedTaskId
             ? { ...block, concentrationSessions: (Number(block.concentrationSessions) || 0) + 1 }
             : block));

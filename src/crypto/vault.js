@@ -72,6 +72,11 @@ export function validateDescriptor(descriptor) {
     || !descriptor.kdf || descriptor.kdf.name !== 'PBKDF2' || descriptor.kdf.hash !== 'SHA-256'
     || !wrapped(descriptor.password) || !wrapped(descriptor.recovery)) throw invalid();
   checkIterations(descriptor.kdf.iterations);
+  if (descriptor.protectedDomain !== undefined) {
+    const second = descriptor.protectedDomain;
+    const slot = value => value && value.wrapped && isB64(value.wrapped.iv, IV_BYTES) && typeof value.wrapped.data === 'string' && value.wrapped.data !== '';
+    if (!second || !slot(second.password) || !slot(second.recovery)) throw invalid();
+  }
   return descriptor;
 }
 
@@ -122,7 +127,13 @@ const throttled = throttle => {
 };
 
 // --- operaciones ---
-export async function createVault({ password, iterations = DEFAULT_ITERATIONS, minPasswordLength = DEFAULT_MIN_PASSWORD_LENGTH, now = () => new Date() } = {}) {
+// La bóveda puede llevar un segundo dominio ("protegido") con su propia clave de datos. Las dos claves se crean juntas y
+// se protegen con la misma contraseña y el mismo código de recuperación; el código solo existe al crear la bóveda,
+// por eso el dominio protegido no puede agregarse después.
+const slotContext = (keyId, kind, domain) => wrapContext(keyId, domain === 'protected' ? `${kind}-protected` : kind);
+const wrappedFor = (descriptor, kind, domain) => (domain === 'protected' ? descriptor.protectedDomain?.[kind]?.wrapped : descriptor[kind].wrapped);
+
+export async function createVault({ password, iterations = DEFAULT_ITERATIONS, minPasswordLength = DEFAULT_MIN_PASSWORD_LENGTH, protectedDomain = false, now = () => new Date() } = {}) {
   checkPassword(password, minPasswordLength);
   checkIterations(iterations);
   const keyId = toBase64Url(randomBytes(16));
@@ -134,28 +145,45 @@ export async function createVault({ password, iterations = DEFAULT_ITERATIONS, m
   const descriptor = {
     format: VAULT_FORMAT, version: VAULT_VERSION, keyId, createdAt: now().toISOString(),
     kdf: { name: 'PBKDF2', hash: 'SHA-256', iterations },
-    password: { salt: toBase64(passwordSalt), wrapped: await wrapDataKey(generated, passwordKek, wrapContext(keyId, 'password')) },
-    recovery: { salt: toBase64(recoverySalt), wrapped: await wrapDataKey(generated, recoveryKek, wrapContext(keyId, 'recovery')) }
+    password: { salt: toBase64(passwordSalt), wrapped: await wrapDataKey(generated, passwordKek, slotContext(keyId, 'password', 'general')) },
+    recovery: { salt: toBase64(recoverySalt), wrapped: await wrapDataKey(generated, recoveryKek, slotContext(keyId, 'recovery', 'general')) }
   };
-  // La copia extraíble se descarta: la sesión trabaja con una versión no extraíble de la misma clave.
-  const dataKey = await unwrapDataKey(descriptor.password.wrapped, passwordKek, wrapContext(keyId, 'password'));
-  return { descriptor, recoveryCode, session: createSession(keyId, dataKey) };
+  let protectedSession = null;
+  if (protectedDomain) {
+    const second = await generateDataKey();
+    descriptor.protectedDomain = {
+      password: { wrapped: await wrapDataKey(second, passwordKek, slotContext(keyId, 'password', 'protected')) },
+      recovery: { wrapped: await wrapDataKey(second, recoveryKek, slotContext(keyId, 'recovery', 'protected')) }
+    };
+    protectedSession = createSession(keyId, await unwrapDataKey(descriptor.protectedDomain.password.wrapped, passwordKek, slotContext(keyId, 'password', 'protected')));
+  }
+  // Las copias extraíbles se descartan: las sesiones trabajan con versiones no extraíbles de las mismas claves.
+  const dataKey = await unwrapDataKey(descriptor.password.wrapped, passwordKek, slotContext(keyId, 'password', 'general'));
+  return { descriptor, recoveryCode, session: createSession(keyId, dataKey), protectedSession };
 }
 
-async function openWithPassword(descriptor, password, extractable) {
+// Abre las claves de los dos dominios con la contraseña o con el código de recuperación.
+async function openDomains(descriptor, kind, secret, extractable) {
   validateDescriptor(descriptor);
-  if (typeof password !== 'string' || password.length > MAX_PASSWORD_LENGTH) throw new CryptoError('invalid-password', 'La contraseña es incorrecta.');
-  const kek = await deriveKekFromPassword(password, fromBase64(descriptor.password.salt), descriptor.kdf.iterations);
-  try { return await unwrapDataKey(descriptor.password.wrapped, kek, wrapContext(descriptor.keyId, 'password'), { extractable }); }
-  catch { throw new CryptoError('invalid-password', 'La contraseña es incorrecta o la configuración de la bóveda fue alterada.'); }
+  if (kind === 'password' && (typeof secret !== 'string' || secret.length > MAX_PASSWORD_LENGTH)) throw new CryptoError('invalid-password', 'La contraseña es incorrecta.');
+  const kek = kind === 'password'
+    ? await deriveKekFromPassword(secret, fromBase64(descriptor.password.salt), descriptor.kdf.iterations)
+    : await deriveKekFromRecoveryCode(normalizeRecoveryCode(secret), fromBase64(descriptor.recovery.salt));
+  const keys = {};
+  for (const domain of ['general', 'protected']) {
+    const wrapped = wrappedFor(descriptor, kind, domain);
+    if (!wrapped) { keys[domain] = null; continue; }
+    try { keys[domain] = await unwrapDataKey(wrapped, kek, slotContext(descriptor.keyId, kind, domain), { extractable }); }
+    catch {
+      throw kind === 'password'
+        ? new CryptoError('invalid-password', 'La contraseña es incorrecta o la configuración de la bóveda fue alterada.')
+        : new CryptoError('invalid-recovery-code', 'El código de recuperación es incorrecto o la configuración de la bóveda fue alterada.');
+    }
+  }
+  return keys;
 }
-
-async function openWithRecoveryCode(descriptor, code, extractable) {
-  validateDescriptor(descriptor);
-  const kek = await deriveKekFromRecoveryCode(normalizeRecoveryCode(code), fromBase64(descriptor.recovery.salt));
-  try { return await unwrapDataKey(descriptor.recovery.wrapped, kek, wrapContext(descriptor.keyId, 'recovery'), { extractable }); }
-  catch { throw new CryptoError('invalid-recovery-code', 'El código de recuperación es incorrecto o la configuración de la bóveda fue alterada.'); }
-}
+const openWithPassword = async (descriptor, password, extractable) => (await openDomains(descriptor, 'password', password, extractable)).general;
+const openWithRecoveryCode = async (descriptor, code, extractable) => (await openDomains(descriptor, 'recovery', code, extractable)).general;
 
 async function guarded(throttle, action) {
   throttled(throttle);
@@ -169,28 +197,38 @@ export const unlockWithPassword = (descriptor, password, { throttle } = {}) =>
 export const unlockWithRecoveryCode = (descriptor, code, { throttle } = {}) =>
   guarded(throttle, async () => { validateDescriptor(descriptor); return createSession(descriptor.keyId, await openWithRecoveryCode(descriptor, code, false)); });
 
-async function rewrap(descriptor, dataKey, { password, iterations, minPasswordLength = DEFAULT_MIN_PASSWORD_LENGTH }) {
+// Desbloquea los dos dominios de una vez. `protected` es null si la bóveda no tiene dominio protegido.
+export const unlockDomains = (descriptor, { password, recoveryCode } = {}, { throttle } = {}) =>
+  guarded(throttle, async () => {
+    validateDescriptor(descriptor);
+    const keys = await openDomains(descriptor, password !== undefined ? 'password' : 'recovery', password !== undefined ? password : recoveryCode, false);
+    return { general: createSession(descriptor.keyId, keys.general), protected: keys.protected ? createSession(descriptor.keyId, keys.protected) : null };
+  });
+
+async function rewrap(descriptor, keys, { password, iterations, minPasswordLength = DEFAULT_MIN_PASSWORD_LENGTH }) {
   checkPassword(password, minPasswordLength);
   const rounds = iterations ?? descriptor.kdf.iterations;
   checkIterations(rounds);
   const salt = randomBytes(SALT_BYTES);
   const kek = await deriveKekFromPassword(password, salt, rounds);
-  return { ...descriptor, kdf: { ...descriptor.kdf, iterations: rounds }, password: { salt: toBase64(salt), wrapped: await wrapDataKey(dataKey, kek, wrapContext(descriptor.keyId, 'password')) } };
+  const next = { ...descriptor, kdf: { ...descriptor.kdf, iterations: rounds }, password: { salt: toBase64(salt), wrapped: await wrapDataKey(keys.general, kek, slotContext(descriptor.keyId, 'password', 'general')) } };
+  if (keys.protected) next.protectedDomain = { ...descriptor.protectedDomain, password: { wrapped: await wrapDataKey(keys.protected, kek, slotContext(descriptor.keyId, 'password', 'protected')) } };
+  return next;
 }
 
-// Cambiar la contraseña solo vuelve a envolver la clave de datos: los datos cifrados no se tocan.
+// Cambiar la contraseña solo vuelve a envolver las claves de datos: los datos cifrados no se tocan.
 export async function changePassword(descriptor, currentPassword, newPassword, { throttle, ...options } = {}) {
   return guarded(throttle, async () => {
-    const dataKey = await openWithPassword(descriptor, currentPassword, true); // extraíble solo dentro de esta función
-    return rewrap(descriptor, dataKey, { ...options, password: newPassword });
+    const keys = await openDomains(descriptor, 'password', currentPassword, true); // extraíbles solo dentro de esta función
+    return rewrap(descriptor, keys, { ...options, password: newPassword });
   });
 }
 
 // "Olvidé mi contraseña": el código de recuperación abre la bóveda y permite fijar una contraseña nueva.
 export async function resetPasswordWithRecoveryCode(descriptor, code, newPassword, { throttle, ...options } = {}) {
   return guarded(throttle, async () => {
-    const dataKey = await openWithRecoveryCode(descriptor, code, true);
-    const next = await rewrap(descriptor, dataKey, { ...options, password: newPassword });
+    const keys = await openDomains(descriptor, 'recovery', code, true);
+    const next = await rewrap(descriptor, keys, { ...options, password: newPassword });
     return { descriptor: next, session: await unlockWithPassword(next, newPassword) };
   });
 }
@@ -198,11 +236,13 @@ export async function resetPasswordWithRecoveryCode(descriptor, code, newPasswor
 // Genera un código nuevo; el anterior deja de servir.
 export async function regenerateRecoveryCode(descriptor, password, { throttle } = {}) {
   return guarded(throttle, async () => {
-    const dataKey = await openWithPassword(descriptor, password, true);
+    const keys = await openDomains(descriptor, 'password', password, true);
     const salt = randomBytes(SALT_BYTES);
     const recoveryCode = generateRecoveryCode();
     const kek = await deriveKekFromRecoveryCode(recoveryCode, salt);
-    return { descriptor: { ...descriptor, recovery: { salt: toBase64(salt), wrapped: await wrapDataKey(dataKey, kek, wrapContext(descriptor.keyId, 'recovery')) } }, recoveryCode };
+    const next = { ...descriptor, recovery: { salt: toBase64(salt), wrapped: await wrapDataKey(keys.general, kek, slotContext(descriptor.keyId, 'recovery', 'general')) } };
+    if (keys.protected) next.protectedDomain = { ...descriptor.protectedDomain, recovery: { wrapped: await wrapDataKey(keys.protected, kek, slotContext(descriptor.keyId, 'recovery', 'protected')) } };
+    return { descriptor: next, recoveryCode };
   });
 }
 

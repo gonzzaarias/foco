@@ -7,6 +7,7 @@
 import { createLocalAdapter } from './localAdapter';
 import { createChangeTracker } from './changeTracker';
 import { createSaveQueue } from './saveQueue';
+import { createVaultAwareAdapter, setFlushProvider, setRetryProvider } from '../protection';
 
 export const STORAGE_MODE_KEY = 'tramo-storage-mode';
 export const DEFAULT_STORAGE_MODE = 'local';
@@ -44,8 +45,14 @@ export function createWorkspaceStorage({ adapters = { [DEFAULT_STORAGE_MODE]: cr
       if (tracking()) { try { toSave = tracker.track(data); } catch { toSave = data; } }
       return queue.save(toSave);
     },
-    flush: () => queue.flush()
+    flush: () => queue.flush(),
+    retry: () => queue.retry()
   };
 }
 
-export const workspaceStorage = createWorkspaceStorage({ tracking: () => Boolean(window.nexo && window.nexo.isWeb) });
+export const workspaceStorage = createWorkspaceStorage({
+  adapters: { [DEFAULT_STORAGE_MODE]: createVaultAwareAdapter(createLocalAdapter()) },
+  tracking: () => Boolean(window.nexo && window.nexo.isWeb)
+});
+setFlushProvider(() => workspaceStorage.flush());
+setRetryProvider(() => workspaceStorage.retry());

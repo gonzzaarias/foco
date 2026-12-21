@@ -6,6 +6,9 @@ export function createSaveQueue(saveFn, { fallbackError = 'No se pudieron guarda
   let idle = Promise.resolve();
   let pending = null;
   let waiters = [];
+  let lastResult = { ok: true };
+  // Último espacio que no se pudo guardar. Cada guardado lleva el espacio completo, así que uno posterior exitoso lo reemplaza.
+  let failedData = null;
 
   async function pump(data, resolvers) {
     active = true;
@@ -18,6 +21,8 @@ export function createSaveQueue(saveFn, { fallbackError = 'No se pudieron guarda
       } catch (error) {
         result = { ok: false, error: fallbackError };
       }
+      lastResult = result;
+      failedData = result.ok === false ? { data: current.data } : null;
       current.resolvers.forEach(resolve => resolve(result));
       if (pending) { current = { data: pending.data, resolvers: waiters }; pending = null; waiters = []; }
       else current = null;
@@ -34,7 +39,13 @@ export function createSaveQueue(saveFn, { fallbackError = 'No se pudieron guarda
         waiters.push(resolve);
       });
     },
-    // Resuelve cuando no queda nada por guardar.
-    flush() { return idle; }
+    // Resuelve cuando no queda nada por guardar, con el resultado del último guardado ({ ok, error? }).
+    flush() { return idle.then(() => lastResult); },
+    // Como flush(), pero si el último guardado falló vuelve a ejecutarlo con los mismos datos (nunca los descarta).
+    async retry() {
+      await idle;
+      if (!failedData) return lastResult;
+      return this.save(failedData.data);
+    }
   };
 }

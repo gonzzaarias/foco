@@ -1,6 +1,6 @@
 /** @jest-environment node */
 import {
-  DEFAULT_ITERATIONS, VAULT_FORMAT, changePassword, createAttemptThrottle, createVault, readStoredJson, regenerateRecoveryCode,
+  DEFAULT_ITERATIONS, VAULT_FORMAT, changePassword, createAttemptThrottle, createVault, readStoredJson, regenerateRecoveryCode, unlockDomains,
   resetPasswordWithRecoveryCode, unlockWithPassword, unlockWithRecoveryCode, validateDescriptor
 } from './vault';
 import { CryptoError, fromBase64, toBase64, useCrypto } from './webCrypto';
@@ -322,5 +322,61 @@ describe('intentos repetidos', () => {
     const throttle = createAttemptThrottle({ now: () => 0, freeAttempts: 0 });
     await failsWith(unlockWithPassword({}, PASSWORD, { throttle }), 'invalid-vault');
     expect(throttle.status().blocked).toBe(false);
+  });
+});
+
+describe('dominio protegido (dos claves, una contraseña)', () => {
+  const makeTwo = () => createVault({ password: PASSWORD, protectedDomain: true, ...FAST });
+
+  test('crea las dos claves; cada una cifra por separado y no se pueden abrir entre sí', async () => {
+    const { descriptor, session, protectedSession } = await makeTwo();
+    expect(descriptor.protectedDomain).toBeDefined();
+    const general = await session.sealWorkspace({ g: 1 });
+    const hidden = await protectedSession.sealWorkspace({ p: 1 });
+    await failsWith(protectedSession.openWorkspace(general), 'corrupt');
+    await failsWith(session.openWorkspace(hidden), 'corrupt');
+    expect(await protectedSession.openWorkspace(hidden)).toEqual({ p: 1 });
+  });
+  test('una bóveda sin dominio protegido sigue funcionando como antes', async () => {
+    const { descriptor, protectedSession } = await make();
+    expect(protectedSession).toBeNull();
+    expect(descriptor.protectedDomain).toBeUndefined();
+    expect((await unlockDomains(descriptor, { password: PASSWORD })).protected).toBeNull();
+  });
+  test('una contraseña desbloquea los dos dominios; con el código también', async () => {
+    const { descriptor, recoveryCode, session, protectedSession } = await makeTwo();
+    const g = await session.sealWorkspace({ a: 1 }); const p = await protectedSession.sealWorkspace({ b: 2 });
+    const byPassword = await unlockDomains(descriptor, { password: PASSWORD });
+    expect(await byPassword.general.openWorkspace(g)).toEqual({ a: 1 });
+    expect(await byPassword.protected.openWorkspace(p)).toEqual({ b: 2 });
+    const byCode = await unlockDomains(descriptor, { recoveryCode });
+    expect(await byCode.protected.openWorkspace(p)).toEqual({ b: 2 });
+    await failsWith(unlockDomains(descriptor, { password: 'otra contraseña' }), 'invalid-password');
+    await failsWith(unlockDomains(descriptor, { recoveryCode: 'a'.repeat(32) }), 'invalid-recovery-code');
+  });
+  test('cambiar la contraseña, el reinicio por código y el código nuevo conservan los dos dominios', async () => {
+    const { descriptor, recoveryCode, protectedSession } = await makeTwo();
+    const p = await protectedSession.sealWorkspace({ keep: 'protegido' });
+    const changed = await changePassword(descriptor, PASSWORD, 'nueva contraseña 1', FAST);
+    expect(await (await unlockDomains(changed, { password: 'nueva contraseña 1' })).protected.openWorkspace(p)).toEqual({ keep: 'protegido' });
+    const reset = await resetPasswordWithRecoveryCode(changed, recoveryCode, 'nueva contraseña 2', FAST);
+    expect(await (await unlockDomains(reset.descriptor, { password: 'nueva contraseña 2' })).protected.openWorkspace(p)).toEqual({ keep: 'protegido' });
+    const fresh = await regenerateRecoveryCode(reset.descriptor, 'nueva contraseña 2');
+    expect(await (await unlockDomains(fresh.descriptor, { recoveryCode: fresh.recoveryCode })).protected.openWorkspace(p)).toEqual({ keep: 'protegido' });
+    await failsWith(unlockDomains(fresh.descriptor, { recoveryCode }), 'invalid-recovery-code');
+  });
+  test('un dominio protegido alterado o inválido se detecta', async () => {
+    const { descriptor } = await makeTwo();
+    const broken = clone(descriptor); delete broken.protectedDomain.recovery;
+    await failsWith(unlockDomains(broken, { password: PASSWORD }), 'invalid-vault');
+    const damaged = clone(descriptor); const raw = fromBase64(damaged.protectedDomain.password.wrapped.data); raw[2] ^= 1; damaged.protectedDomain.password.wrapped.data = toBase64(raw);
+    await failsWith(unlockDomains(damaged, { password: PASSWORD }), 'invalid-password');
+    const nullDomain = clone(descriptor); nullDomain.protectedDomain = null;
+    await failsWith(unlockDomains(nullDomain, { password: PASSWORD }), 'invalid-vault');
+  });
+  test('el descriptor sigue sin contener secretos', async () => {
+    const { descriptor, recoveryCode } = await makeTwo();
+    const text = JSON.stringify(descriptor);
+    expect(text).not.toContain(PASSWORD); expect(text).not.toContain(recoveryCode);
   });
 });

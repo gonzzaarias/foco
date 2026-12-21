@@ -3,6 +3,8 @@ import { defaultSha256 } from './backup/format';
 import { BACKUP_PREFERENCE_KEYS, createWebBackup } from './backup/webBackup';
 import { APP_VERSION } from './release';
 import { workspaceStorage } from './storage';
+import { protectedFiles, protectedSpace } from './protection';
+import { createVaultBridge } from './protection/bridge';
 const DATA_KEY = 'tramo-web-workspace-v1';
 const DB_NAME = 'tramo-web-files';
 const STORE_NAME = 'files';
@@ -216,4 +218,10 @@ if (!window.nexo) {
     onPomodoroMiniClosed() { return () => {}; },
     onPomodoroMiniState() { return () => {}; },
   };
+  // Con la protección activa, estos métodos usan el almacenamiento cifrado: nada se escribe sin cifrar.
+  const vaultBridge = createVaultBridge({ space: protectedSpace, files: protectedFiles, downloadBlob });
+  for (const name of Object.keys(vaultBridge)) {
+    const original = window.nexo[name];
+    window.nexo[name] = function routed(...args) { return protectedSpace.isActive() ? vaultBridge[name].apply(window.nexo, args) : original.apply(this, args); };
+  }
 }

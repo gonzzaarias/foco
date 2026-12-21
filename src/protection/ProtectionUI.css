@@ -1,0 +1,31 @@
+/* Pantallas de las secciones protegidas. Usan los colores de la aplicación para respetar cualquier aspecto. */
+.protection-cover { position: fixed; inset: 0; z-index: 1000; display: grid; place-content: center; justify-items: center; gap: 10px; background: var(--ui-bg, #fff); color: var(--ui-text, #111); }
+.protection-cover strong { font-size: 1.1rem; letter-spacing: .02em; }
+.lock-panel { display: grid; gap: 12px; max-width: 380px; margin: 0 auto; padding: 24px 20px; text-align: left; }
+.lock-panel h2 { margin: 0; font-size: 1.15rem; }
+.lock-panel-icon { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--ui-soft, #eee); color: var(--ui-accent, #193d35); }
+.lock-panel label, .protection-settings label { display: grid; gap: 6px; font-size: .9rem; }
+.lock-panel-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.protected-gate { display: grid; place-items: start center; padding-top: 32px; }
+.lock-banner, .lock-warning { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--ui-border, #ddd); border-radius: 10px; background: var(--ui-soft, #f4f4f4); color: var(--ui-text, #111); font-size: .88rem; }
+.lock-banner .secondary, .lock-warning .secondary { margin-left: auto; min-height: 32px; padding: 4px 12px; }
+.lock-warning { position: fixed; z-index: 900; right: 16px; bottom: 16px; left: 16px; max-width: 440px; margin: 0 auto; box-shadow: 0 8px 24px rgba(0, 0, 0, .18); background: var(--ui-surface, #fff); }
+.protection-dialog { max-width: min(92vw, 440px); padding: 0; border: 1px solid var(--ui-border, #ddd); border-radius: 14px; background: var(--ui-surface, #fff); color: var(--ui-text, #111); }
+.protection-dialog::backdrop { background: rgba(0, 0, 0, .4); }
+.protection-dialog-body { display: grid; gap: 12px; padding: 20px; }
+.protection-dialog-body h2 { margin: 0; font-size: 1.1rem; }
+.protection-dialog-close { justify-self: start; }
+.protection-settings { display: grid; gap: 12px; }
+.protection-collections { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 10px 12px; border: 1px solid var(--ui-border, #ddd); border-radius: 10px; }
+.protection-check { display: flex !important; flex-direction: row !important; align-items: center; justify-content: flex-start; gap: 8px; }
+.protection-check input { width: auto; min-height: 0; margin: 0; flex: 0 0 auto; }
+.protection-summary, .protection-notes { margin: 0; font-size: .85rem; color: var(--ui-muted, #666); }
+.protection-notes { padding-left: 18px; display: grid; gap: 4px; }
+.protection-timers { display: flex; flex-wrap: wrap; gap: 12px; }
+.protection-timers label { flex: 1 1 180px; }
+.protection-code code { display: block; padding: 12px; border-radius: 10px; background: var(--ui-soft, #f1f1f1); font-size: 1rem; letter-spacing: .04em; word-break: break-all; user-select: all; }
+.protection-advanced { border-top: 1px solid var(--ui-border, #ddd); padding-top: 10px; display: grid; gap: 10px; }
+.danger { color: var(--ui-danger, #a32a1c); }
+@media (max-width: 700px) { .lock-panel { padding: 16px 4px; } .lock-banner { font-size: .82rem; } }
+.lock-panel input, .protection-settings input[type="password"], .protection-settings input[type="text"] { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--ui-border, #ccc); border-radius: 12px; background: var(--ui-surface, #fff); color: var(--ui-text, #111); font: inherit; box-sizing: border-box; }
+.protection-code label.protection-check { margin-top: 10px; }

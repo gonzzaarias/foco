@@ -79,6 +79,16 @@ describe('cola de guardado', () => {
     expect(await queue.save('x')).toEqual({ ok: false, error: 'Fallo' });
   });
 
+  test('flush informa el resultado del último guardado, para no bloquear sin haber guardado', async () => {
+    const results = [{ ok: true }, { ok: false, error: 'sin espacio' }];
+    const queue = createSaveQueue(async () => results.shift());
+    expect(await queue.flush()).toEqual({ ok: true }); // sin guardados todavía
+    await queue.save({ a: 1 });
+    expect(await queue.flush()).toEqual({ ok: true });
+    await queue.save({ a: 2 });
+    expect(await queue.flush()).toEqual({ ok: false, error: 'sin espacio' });
+  });
+
   test('flush espera a lo pendiente', async () => {
     const gate = deferred();
     const queue = createSaveQueue(async () => { await gate.promise; return { ok: true }; });
@@ -174,5 +184,39 @@ describe('registro de cambios en el guardado', () => {
     const result = await storage.save(data);
     expect(result.ok).toBe(true);
     expect(saved[0]).toBe(data);
+  });
+});
+
+describe('retry de la cola de guardado', () => {
+  test('retry vuelve a ejecutar el guardado que falló, con los mismos datos', async () => {
+    const calls = [];
+    const results = [{ ok: false, error: 'sin espacio' }, { ok: false, error: 'sin espacio' }, { ok: true }];
+    const queue = createSaveQueue(async data => { calls.push(data); return results.shift(); });
+    await queue.save({ v: 1 });
+    expect(await queue.retry()).toEqual({ ok: false, error: 'sin espacio' });
+    expect(await queue.retry()).toEqual({ ok: true });
+    expect(calls).toEqual([{ v: 1 }, { v: 1 }, { v: 1 }]);
+  });
+  test('retry no guarda de nuevo si el último guardado salió bien', async () => {
+    const save = jest.fn(async () => ({ ok: true }));
+    const queue = createSaveQueue(save);
+    await queue.save({ v: 1 });
+    expect(await queue.retry()).toEqual({ ok: true });
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+  test('un guardado posterior exitoso reemplaza al fallido: retry no lo repite', async () => {
+    const save = jest.fn().mockResolvedValueOnce({ ok: false, error: 'x' }).mockResolvedValue({ ok: true });
+    const queue = createSaveQueue(save);
+    await queue.save({ v: 1 });
+    await queue.save({ v: 2 });
+    await queue.retry();
+    expect(save).toHaveBeenCalledTimes(2);
+  });
+  test('createWorkspaceStorage expone retry', async () => {
+    const save = jest.fn().mockResolvedValueOnce({ ok: false, error: 'x' }).mockResolvedValue({ ok: true });
+    const storage = createWorkspaceStorage({ adapters: { local: { id: 'local', load: async () => ({}), save } }, mode: 'local' });
+    await storage.save({ v: 1 });
+    expect(await storage.retry()).toEqual({ ok: true });
+    expect(save).toHaveBeenCalledTimes(2);
   });
 });
