@@ -4725,3 +4725,12 @@ header h1 { font-size: 38px; font-weight: 800; letter-spacing: -.03em; line-heig
 .backup-check { display: flex; align-items: center; gap: 8px; font-size: 14px; }
 .backup-check input { width: auto; margin: 0; }
 .backup-undo { margin-top: 12px; }
+/* Bienvenida: elección de dónde se guardan los datos (web y móvil) */
+.onboarding-modes { display: grid; gap: 10px; margin: 16px 0 6px; }
+.onboarding-mode { display: grid; gap: 4px; padding: 14px 16px; border: 1.5px solid var(--ui-line, rgba(0,0,0,.14)); border-radius: 14px; background: var(--ui-soft); color: inherit; text-align: left; font: inherit; cursor: default; }
+.onboarding-mode strong { font-size: 14px; }
+.onboarding-mode span { font-size: 12px; color: var(--ui-muted); line-height: 1.5; }
+.onboarding-mode em { justify-self: start; font-style: normal; font-size: 11px; font-weight: 700; letter-spacing: .04em; color: var(--ui-muted); }
+.onboarding-mode.is-selected { border-color: var(--accent, #9E472A); }
+.onboarding-mode.is-selected em { color: var(--accent, #9E472A); }
+.onboarding-mode.is-disabled { opacity: .72; }

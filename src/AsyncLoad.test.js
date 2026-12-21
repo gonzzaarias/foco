@@ -111,3 +111,43 @@ describe('versión de los datos en web y móvil', () => {
     expect(last.deleted).toBeUndefined();
   });
 });
+
+describe('bienvenida en web y móvil', () => {
+  const openWelcome = async extra => {
+    localStorage.removeItem('foco-welcome-seen');
+    window.nexo = { readWorkspace: jest.fn(() => ({ data: saved, error: '', readOnly: false })), saveWorkspace: jest.fn(() => ({ ok: true })), ...extra };
+    await act(async () => { render(<App />); });
+    return screen.findByRole('dialog', { name: 'Bienvenida a Tramo' });
+  };
+  const { within, fireEvent } = require('@testing-library/react');
+
+  test('explica que los datos quedan en el dispositivo y la cuenta aún no está disponible', async () => {
+    const dialog = await openWelcome({ isWeb: true });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Siguiente' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Siguiente' }));
+    expect(within(dialog).getByRole('heading', { name: '¿Dónde guardamos tus datos?' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('radio', { name: /En este dispositivo/ })).toHaveAttribute('aria-checked', 'true');
+    const account = within(dialog).getByRole('radio', { name: /Con una cuenta Tramo/ });
+    expect(account).toHaveAttribute('aria-checked', 'false');
+    expect(account).toHaveAttribute('aria-disabled', 'true');
+    expect(within(dialog).getByText('Próximamente')).toBeInTheDocument();
+    fireEvent.click(account);
+    expect(account).toHaveAttribute('aria-checked', 'false'); // elegirla no cambia nada
+    expect(localStorage.getItem('tramo-storage-mode')).toBeNull();
+  });
+
+  test('en web no menciona Windows ni la firma de editor', async () => {
+    const dialog = await openWelcome({ isWeb: true });
+    for (let i = 0; i < 3; i += 1) fireEvent.click(within(dialog).getByRole('button', { name: 'Siguiente' }));
+    expect(within(dialog).getByRole('heading', { name: 'Estás probando una beta' })).toBeInTheDocument();
+    expect(dialog.textContent).not.toMatch(/Windows|firma de editor/);
+  });
+
+  test('en escritorio la bienvenida conserva su paso de datos locales', async () => {
+    const dialog = await openWelcome({});
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Siguiente' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Siguiente' }));
+    expect(within(dialog).getByRole('heading', { name: 'Lo tuyo queda tuyo' })).toBeInTheDocument();
+    expect(within(dialog).queryByRole('radio')).not.toBeInTheDocument();
+  });
+});
