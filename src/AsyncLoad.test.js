@@ -84,3 +84,30 @@ test('una excepción al guardar muestra el aviso genérico', async () => {
   await flush();
   expect(screen.getByRole('alert')).toHaveTextContent('No se pudieron guardar los cambios');
 });
+
+describe('versión de los datos en web y móvil', () => {
+  test('en web, un espacio anterior se guarda con versión y sin perder nada', async () => {
+    window.nexo = { isWeb: true, readWorkspace: jest.fn(() => ({ data: saved, error: '', readOnly: false })), saveWorkspace: jest.fn(() => ({ ok: true })) };
+    await act(async () => { render(<App />); });
+    const last = window.nexo.saveWorkspace.mock.calls.at(-1)[0];
+    expect(last.schemaVersion).toBe(1);
+    expect(last.tasks).toEqual([expect.objectContaining({ id: 't1', title: 'Tarea guardada' })]);
+    expect(last.tasks[0].modifiedAt).toBeUndefined(); // abrir la app no cuenta como editar
+  });
+
+  test('en web, datos de una versión más nueva se muestran pero no se editan ni se guardan', async () => {
+    const future = { ...saved, schemaVersion: 99, campoNuevo: { x: 1 } };
+    window.nexo = { isWeb: true, readWorkspace: jest.fn(() => ({ data: future, error: '', readOnly: false })), saveWorkspace: jest.fn(() => ({ ok: true })) };
+    await act(async () => { render(<App />); });
+    expect(await screen.findByRole('alert')).toHaveTextContent('versión más nueva de Tramo');
+    expect(window.nexo.saveWorkspace).not.toHaveBeenCalled();
+  });
+
+  test('en escritorio no se agrega versión ni marcas al espacio', async () => {
+    window.nexo = { readWorkspace: jest.fn(() => ({ data: saved, error: '', readOnly: false })), saveWorkspace: jest.fn(() => ({ ok: true })) };
+    await act(async () => { render(<App />); });
+    const last = window.nexo.saveWorkspace.mock.calls.at(-1)[0];
+    expect(last.schemaVersion).toBeUndefined();
+    expect(last.deleted).toBeUndefined();
+  });
+});

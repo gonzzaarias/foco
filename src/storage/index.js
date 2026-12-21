@@ -5,6 +5,7 @@
 // Cada modalidad es un adaptador con { id, load(), save(data) }. Hoy existe el local;
 // otros (por ejemplo una cuenta) se registran sin cambiar la aplicación.
 import { createLocalAdapter } from './localAdapter';
+import { createChangeTracker } from './changeTracker';
 import { createSaveQueue } from './saveQueue';
 
 export const STORAGE_MODE_KEY = 'tramo-storage-mode';
@@ -22,7 +23,8 @@ function assertAdapter(id, adapter) {
   }
 }
 
-export function createWorkspaceStorage({ adapters = { [DEFAULT_STORAGE_MODE]: createLocalAdapter() }, mode = readStorageMode() } = {}) {
+// `tracking` indica si se registran los cambios por registro (hoy, solo en la versión web y móvil).
+export function createWorkspaceStorage({ adapters = { [DEFAULT_STORAGE_MODE]: createLocalAdapter() }, mode = readStorageMode(), tracking = () => false, tracker = createChangeTracker() } = {}) {
   Object.entries(adapters).forEach(([id, adapter]) => assertAdapter(id, adapter));
   // Si la modalidad pedida no está disponible se usa la local, que siempre conserva los datos del dispositivo.
   const resolvedMode = adapters[mode] ? mode : DEFAULT_STORAGE_MODE;
@@ -33,9 +35,17 @@ export function createWorkspaceStorage({ adapters = { [DEFAULT_STORAGE_MODE]: cr
     mode: resolvedMode,
     requestedMode: mode,
     load: () => adapter.load(),
-    save: data => queue.save(data),
+    tracking: () => Boolean(tracking()),
+    // Fija la versión de referencia para detectar cambios (al cargar o tras restaurar una copia).
+    rebase: workspace => { if (tracking()) tracker.rebase(workspace); },
+    save: data => {
+      let toSave = data;
+      // Si el registro de cambios fallara, igual se guarda: nunca se pierde un guardado por esto.
+      if (tracking()) { try { toSave = tracker.track(data); } catch { toSave = data; } }
+      return queue.save(toSave);
+    },
     flush: () => queue.flush()
   };
 }
 
-export const workspaceStorage = createWorkspaceStorage();
+export const workspaceStorage = createWorkspaceStorage({ tracking: () => Boolean(window.nexo && window.nexo.isWeb) });

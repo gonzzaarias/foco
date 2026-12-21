@@ -140,3 +140,39 @@ describe('selección de modalidad', () => {
     localStorage.removeItem(STORAGE_MODE_KEY);
   });
 });
+
+describe('registro de cambios en el guardado', () => {
+  const makeStorage = tracking => {
+    const saved = [];
+    const adapter = { load: async () => ({ data: null }), save: async data => { saved.push(data); return { ok: true }; } };
+    return { saved, storage: createWorkspaceStorage({ adapters: { local: adapter }, mode: 'local', tracking: () => tracking }) };
+  };
+
+  test('si el registro está apagado, guarda los datos tal cual', async () => {
+    const { saved, storage } = makeStorage(false);
+    const data = { projects: [], tasks: [{ id: 'a', title: 'x' }] };
+    await storage.save(data);
+    expect(saved[0]).toBe(data);
+    expect(storage.tracking()).toBe(false);
+  });
+
+  test('si está encendido, agrega la versión y marca lo que cambió', async () => {
+    const { saved, storage } = makeStorage(true);
+    storage.rebase({ projects: [], tasks: [{ id: 'a', title: 'x' }] });
+    await storage.save({ projects: [], tasks: [{ id: 'a', title: 'x' }, { id: 'b', title: 'y' }] });
+    expect(saved[0].schemaVersion).toBe(1);
+    expect(saved[0].tasks[1].modifiedAt).toEqual(expect.any(String));
+    expect(saved[0].tasks[0].modifiedAt).toBeUndefined();
+  });
+
+  test('si el registro de cambios fallara, igual se guarda', async () => {
+    const saved = [];
+    const adapter = { load: async () => ({ data: null }), save: async data => { saved.push(data); return { ok: true }; } };
+    const broken = { rebase() {}, track() { throw new Error('falla'); } };
+    const storage = createWorkspaceStorage({ adapters: { local: adapter }, mode: 'local', tracking: () => true, tracker: broken });
+    const data = { projects: [] };
+    const result = await storage.save(data);
+    expect(result.ok).toBe(true);
+    expect(saved[0]).toBe(data);
+  });
+});
