@@ -796,3 +796,44 @@ test('Proyecto con muchas tareas: agrupa por subcarpeta, busca y muestra más de
   fireEvent.click(screen.getByRole('button', { name: 'Compacta' }));
   expect(document.querySelector('.po-tasklist')).not.toHaveClass('is-compact');
 }, 30000);
+
+test('Videos abre un detalle con canal y guarda el comentario en Markdown', async () => {
+  withVideos([videoItem({ channel: 'Khan Academy' })]);
+  await renderApp(); await openVideos();
+  fireEvent.click(screen.getByRole('button', { name: /Todos los videos/ }));
+  expect(screen.getByText('Khan Academy')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Clase de química' }));
+  expect(screen.getByRole('heading', { name: 'Detalle del video' })).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Canal'), { target: { value: 'Academia' } });
+  fireEvent.change(screen.getByLabelText('Comentario (Markdown)'), { target: { value: '# Resumen\n- **Útil**' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Vista previa' }));
+  expect(await screen.findByRole('heading', { name: 'Resumen' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+  await waitFor(() => expect(lastSaved().videos).toEqual([expect.objectContaining({ id: 'video-1', channel: 'Academia', note: '# Resumen\n- **Útil**' })]));
+});
+
+test('Tramo Web completa título, canal y miniatura al pegar un enlace de YouTube', async () => {
+  window.nexo.isWeb = true;
+  window.fetch = jest.fn(async url => String(url).includes('oembed')
+    ? { ok: true, json: async () => ({ title: 'Clase de física', author_name: 'Canal Uno', thumbnail_url: 'https://i.ytimg.com/vi/abc/hqdefault.jpg' }) }
+    : { ok: true, blob: async () => new Blob([new Uint8Array(8)], { type: 'image/jpeg' }) });
+  withVideos([]);
+  await renderApp(); await openVideos();
+  fireEvent.click(screen.getByRole('button', { name: 'Agregar video' }));
+  fireEvent.change(screen.getByLabelText('Dirección web'), { target: { value: 'https://www.youtube.com/watch?v=abc' } });
+  await waitFor(() => expect(screen.getByLabelText('Título')).toHaveValue('Clase de física'));
+  expect(screen.getByLabelText('Canal (opcional)')).toHaveValue('Canal Uno');
+  expect(await screen.findByAltText('Vista previa de la miniatura')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar video' }));
+  await waitFor(() => expect(lastSaved().videos).toEqual([expect.objectContaining({ title: 'Clase de física', channel: 'Canal Uno', thumbnail: expect.stringMatching(/^data:image\/jpeg/) })]));
+});
+
+test('Tramo Offline no consulta internet al pegar un enlace de YouTube', async () => {
+  window.fetch = jest.fn();
+  withVideos([]);
+  await renderApp(); await openVideos();
+  fireEvent.click(screen.getByRole('button', { name: 'Agregar video' }));
+  fireEvent.change(screen.getByLabelText('Dirección web'), { target: { value: 'https://www.youtube.com/watch?v=abc' } });
+  await new Promise(resolve => setTimeout(resolve, 600));
+  expect(window.fetch).not.toHaveBeenCalled();
+});

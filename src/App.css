@@ -4744,3 +4744,16 @@ header h1 { font-size: 38px; font-weight: 800; letter-spacing: -.03em; line-heig
 .tour-text { margin: 0 0 14px; font-size: 13px; line-height: 1.55; color: var(--ui-muted); }
 .tour-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .tour-actions > span { display: flex; gap: 8px; }
+
+/* Videos: detalle con canal y comentario en Markdown */
+.video-title-button { all: unset; display: block; box-sizing: border-box; width: 100%; cursor: pointer; color: inherit; font: inherit; line-height: inherit; }
+.video-title-button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.video-title-button:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; border-radius: 4px; }
+.video-card > .video-channel { margin: -4px 15px 8px; color: var(--ui-muted); font-size: 12px; }
+dialog.video-detail-modal { width: min(640px, calc(100vw - 32px)); }
+.video-detail { display: grid; gap: 12px; }
+.video-detail-thumb { width: 100%; max-height: 220px; aspect-ratio: 16 / 9; border: 1px solid var(--ui-border); border-radius: 10px; object-fit: cover; background: var(--ui-bg); }
+.video-detail-thumb-empty { display: grid; place-items: center; color: var(--ui-muted); }
+.video-detail-comment-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.video-detail textarea { box-sizing: border-box; width: 100%; min-height: 160px; padding: 10px 12px; border: 1px solid var(--ui-border); border-radius: 8px; background: var(--ui-bg); color: var(--ui-text); font: inherit; line-height: 1.55; resize: vertical; }
+.video-detail-preview { min-height: 160px; max-height: 320px; overflow: auto; padding: 10px 14px; border: 1px solid var(--ui-border); border-radius: 8px; background: var(--ui-bg); }
