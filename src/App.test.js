@@ -1,4 +1,4 @@
-import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { act, render, screen, fireEvent, createEvent, waitFor, within } from '@testing-library/react';
 import App from './App';
 
 // La aplicación lee el espacio de forma asincrónica antes de mostrarse.
@@ -906,6 +906,30 @@ test('Tramo de escritorio no carga el reproductor ni muestra la línea de tiempo
   fireEvent.click(await screen.findByRole('button', { name: 'Clase de química' }));
   expect(screen.queryByTitle('Reproductor de YouTube')).not.toBeInTheDocument();
   expect(screen.queryByRole('slider')).not.toBeInTheDocument();
+}, 30000);
+
+const dropData = (types, values = {}) => ({ types, files: [], getData: type => values[type] || '' });
+
+test('Videos acepta soltar un enlace y abre el modal para guardarlo', async () => {
+  withVideos([]);
+  await renderApp(); await openVideos();
+  const area = document.querySelector('.videos-drop-target');
+  const over = createEvent.dragOver(area, { dataTransfer: dropData(['text/uri-list', 'text/plain']) });
+  fireEvent(area, over);
+  expect(over.defaultPrevented).toBe(true);
+  expect(await screen.findByText('Soltá acá para guardarlo')).toBeInTheDocument();
+  fireEvent.drop(area, { dataTransfer: dropData(['text/uri-list', 'text/plain'], { 'text/uri-list': 'https://example.com/clase\n', 'text/plain': 'https://example.com/clase' }) });
+  expect(await screen.findByRole('heading', { name: 'Guardar un video' })).toBeInTheDocument();
+  expect(screen.getByLabelText('Dirección web')).toHaveValue('https://example.com/clase');
+  expect(screen.queryByText('Soltá acá para guardarlo')).not.toBeInTheDocument();
+}, 30000);
+
+test('Videos avisa si lo que se suelta no es un enlace', async () => {
+  withVideos([]);
+  await renderApp(); await openVideos();
+  fireEvent.drop(document.querySelector('.videos-drop-target'), { dataTransfer: dropData(['text/plain'], { 'text/plain': 'solo texto' }) });
+  expect(await screen.findByText('Soltá un enlace http o https para agregar un video.')).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Guardar un video' })).not.toBeInTheDocument();
 }, 30000);
 
 test('Tramo Web completa título, canal y miniatura al pegar un enlace de YouTube', async () => {

@@ -1,5 +1,10 @@
+import { useState } from 'react';
 export default function VideosView({ data, videoFolders, videos, watchedVideoCount, filteredVideos, selectedVideoFolder, setSelectedVideoFolder, setVideoFolderError, openModal, pasteVideoLink, setThumbnailError, setVideoOpenError, videoOpenError, videoMessage, videoDropId, setVideoDropId, setVideoThumbnailFromFile, openLocalVideo, openVideo, setData, openProject, setTab, videoFolderError, handleVideosDrop, handleVideosPaste, SavedLink, Icon }) {
-  return <section className="projects videos-drop-target" onDragOver={event => { if (event.dataTransfer?.types?.includes('Files')) event.preventDefault(); }} onDrop={handleVideosDrop} onPaste={handleVideosPaste}>
+  // Se acepta soltar archivos y también enlaces (que llegan como uri-list o texto); sin esto el navegador no deja soltarlos.
+  const acceptsDrop = event => ['Files', 'text/uri-list', 'text/plain', 'text/x-moz-url'].some(type => Array.from(event.dataTransfer?.types || []).includes(type));
+  const [dropActive, setDropActive] = useState(false);
+  return <section className={`projects videos-drop-target ${dropActive ? 'is-drop-active' : ''}`} onDragEnter={event => { if (acceptsDrop(event)) setDropActive(true); }} onDragOver={event => { if (acceptsDrop(event)) { event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; setDropActive(true); } }} onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget)) setDropActive(false); }} onDrop={event => { setDropActive(false); handleVideosDrop(event); }} onPaste={handleVideosPaste}>
+    {dropActive && <div className="videos-drop-hint" role="status"><Icon name="video" size={26} /><strong>Soltá acá para guardarlo</strong><span>Un enlace o un archivo de video</span></div>}
     <div className="section-header">
       {selectedVideoFolder !== '__home__' && <div>
                 <h2>{selectedVideoFolder === '__watched__' ? 'Videos vistos' : selectedVideoFolder && selectedVideoFolder !== '__unfiled__' ? videoFolders.find(folder => folder.id === selectedVideoFolder)?.name || 'Videos' : selectedVideoFolder === '__home__' ? 'Biblioteca de videos' : selectedVideoFolder === '__unfiled__' ? 'Sin carpeta' : 'Todos los videos'}</h2>

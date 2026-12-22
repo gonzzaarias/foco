@@ -4814,3 +4814,10 @@ dialog.video-detail-modal[open] { display: flex; flex-direction: column; animati
 .video-timeline-mark:hover { transform: translate(-50%, -50%) scale(1.25); }
 .video-timeline-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--ui-muted); font-size: 11px; }
 .video-timeline-time { color: var(--ui-text); font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 600; }
+
+/* Videos: aviso al arrastrar un enlace o un archivo sobre la sección */
+.videos-drop-target.is-drop-active { outline: 2px dashed var(--ui-accent); outline-offset: -6px; border-radius: 24px; }
+.videos-drop-hint { position: absolute; inset: 0; z-index: 5; display: grid; place-content: center; justify-items: center; gap: 6px; border-radius: 24px; background: color-mix(in srgb, var(--ui-bg) 88%, transparent); color: var(--ui-accent); text-align: center; pointer-events: none; }
+.videos-drop-hint strong { font-size: 18px; color: var(--ui-text); }
+.videos-drop-hint span { color: var(--ui-muted); font-size: 13px; }
+
