@@ -797,19 +797,43 @@ test('Proyecto con muchas tareas: agrupa por subcarpeta, busca y muestra más de
   expect(document.querySelector('.po-tasklist')).not.toHaveClass('is-compact');
 }, 30000);
 
-test('Videos abre un detalle con canal y guarda el comentario en Markdown', async () => {
+test('Videos abre un detalle con canal y guarda el comentario en Markdown mientras se escribe', async () => {
   withVideos([videoItem({ channel: 'Khan Academy' })]);
   await renderApp(); await openVideos();
   fireEvent.click(screen.getByRole('button', { name: /Todos los videos/ }));
   expect(screen.getByText('Khan Academy')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Clase de química' }));
-  expect(screen.getByRole('heading', { name: 'Detalle del video' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { level: 2, name: /Clase de química/ })).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('Canal'), { target: { value: 'Academia' } });
   fireEvent.change(screen.getByLabelText('Comentario (Markdown)'), { target: { value: '# Resumen\n- **Útil**' } });
+  await waitFor(() => expect(lastSaved().videos).toEqual([expect.objectContaining({ id: 'video-1', channel: 'Academia', note: '# Resumen\n- **Útil**' })]));
   fireEvent.click(screen.getByRole('button', { name: 'Vista previa' }));
   expect(await screen.findByRole('heading', { name: 'Resumen' })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
-  await waitFor(() => expect(lastSaved().videos).toEqual([expect.objectContaining({ id: 'video-1', channel: 'Academia', note: '# Resumen\n- **Útil**' })]));
+});
+
+test('Videos pasa al video siguiente y anterior desde el detalle sin perder lo escrito', async () => {
+  withVideos([videoItem(), videoItem({ id: 'video-2', title: 'Clase de física' })]);
+  await renderApp(); await openVideos();
+  fireEvent.click(screen.getByRole('button', { name: /Todos los videos/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Clase de química' }));
+  expect(screen.getByText('1 de 2')).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Comentario (Markdown)'), { target: { value: 'Repasar' } });
+  fireEvent.click(screen.getByRole('button', { name: /Siguiente/ }));
+  expect(screen.getByText('2 de 2')).toBeInTheDocument();
+  expect(screen.getByLabelText('Título')).toHaveValue('Clase de física');
+  expect(screen.getByLabelText('Comentario (Markdown)')).toHaveValue('');
+  fireEvent.click(screen.getByRole('button', { name: /Anterior/ }));
+  expect(screen.getByLabelText('Título')).toHaveValue('Clase de química');
+  expect(screen.getByLabelText('Comentario (Markdown)')).toHaveValue('Repasar');
+});
+
+test('Videos inserta una marca de tiempo en el comentario', async () => {
+  withVideos([videoItem({ note: 'Idea' })]);
+  await renderApp(); await openVideos();
+  fireEvent.click(screen.getByRole('button', { name: /Todos los videos/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Clase de química' }));
+  fireEvent.click(screen.getByRole('button', { name: '+ Insertar tiempo' }));
+  expect(screen.getByLabelText('Comentario (Markdown)')).toHaveValue('Idea\n[00:00] ');
 });
 
 test('Tramo Web completa título, canal y miniatura al pegar un enlace de YouTube', async () => {
