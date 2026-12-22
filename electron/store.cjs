@@ -75,6 +75,7 @@ function validateWorkspace(data) {
     if (video.watched !== undefined && typeof video.watched !== 'boolean') fail();
     if (video.note !== undefined && !isText(video.note, 4000)) fail();
     if (video.channel !== undefined && !isText(video.channel, 100)) fail();
+    if (video.duration !== undefined && (!Number.isInteger(video.duration) || video.duration < 1 || video.duration > 172800)) fail();
     if (!video.localFileId) {
       let url; try { url = new URL(video.url); } catch { fail(); }
       if (!['http:', 'https:'].includes(url.protocol)) fail();

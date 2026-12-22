@@ -149,6 +149,11 @@ test('videos: carpetas, referencias y miniaturas se validan', t => {
   assert.throws(() => validateWorkspace(withVideo({ thumbnail: 'data:text/html;base64,AAAA' })));
   assert.throws(() => validateWorkspace({ ...data, videoFolders: [{ id: 'f1', name: 'Clases' }, { id: 'f2', name: 'clases' }] }));
   assert.doesNotThrow(() => validateWorkspace(withVideo({ thumbnail: 'data:image/png;base64,AAAA' })));
+  assert.doesNotThrow(() => validateWorkspace(withVideo({ channel: 'Khan Academy', duration: 1122 })));
+  assert.throws(() => validateWorkspace(withVideo({ duration: 0 })));
+  assert.throws(() => validateWorkspace(withVideo({ duration: 12.5 })));
+  assert.throws(() => validateWorkspace(withVideo({ duration: '90' })));
+  assert.throws(() => validateWorkspace(withVideo({ channel: 'x'.repeat(101) })));
 });
 test('un guardado inválido no pisa los videos ya guardados', t => {
   const { store } = fixture(t);

@@ -31,9 +31,10 @@ for (const name of ['novedades', 'descargar']) {
 }
 copyTree(build, path.join(destination, 'web'));
 
-// Tramo Web consulta el título, el canal y la miniatura de YouTube; Tramo de escritorio no (su CSP queda en connect-src 'none').
+// Tramo Web consulta el título, el canal y la miniatura de YouTube y reproduce sus videos (youtube-nocookie.com) para mostrar la duración; Tramo de escritorio no (su CSP queda en connect-src 'none').
 const webIndex = path.join(destination, 'web', 'index.html');
 const webHtml = fs.readFileSync(webIndex, 'utf8');
 if (!webHtml.includes("connect-src 'none'")) throw new Error('No se encontró connect-src en la política de seguridad.');
-fs.writeFileSync(webIndex, webHtml.replace("connect-src 'none'", "connect-src https://www.youtube.com https://i.ytimg.com"));
+if (!webHtml.includes("frame-src 'none'")) throw new Error('No se encontró frame-src en la política de seguridad.');
+fs.writeFileSync(webIndex, webHtml.replace("connect-src 'none'", "connect-src https://www.youtube.com https://i.ytimg.com").replace("frame-src 'none'", "frame-src https://www.youtube-nocookie.com"));
 console.log('Sitio Tramo preparado en dist/, con la app en dist/web/.');

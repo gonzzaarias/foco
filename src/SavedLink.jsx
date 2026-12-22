@@ -5,5 +5,6 @@ export default function SavedLink({ link, compact = false }) {
     const result = await window.nexo.copyLink(link.url);
     setStatus(result.ok ? 'Enlace copiado.' : 'No se pudo copiar el enlace.');
   };
-  return <div className={`saved-link ${compact ? 'saved-link-compact' : ''}`}><span>{!compact && link.title}<small>{link.url}</small>{status && <small role="status">{status}</small>}</span><button className="secondary" onClick={copy}>Copiar enlace</button></div>;
+  const shown = compact ? link.url.replace(/^https?:\/\/(www\.)?/, '') : link.url;
+  return <div className={`saved-link ${compact ? 'saved-link-compact' : ''}`}><span>{!compact && link.title}<small title={link.url}>{shown}</small>{status && <small role="status">{status}</small>}</span><button className="secondary" aria-label="Copiar enlace" onClick={copy}>{compact ? 'Copiar' : 'Copiar enlace'}</button></div>;
 }

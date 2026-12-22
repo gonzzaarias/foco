@@ -16,6 +16,14 @@ export function isYouTubeUrl(raw) {
   } catch { return false; }
 }
 
+export function youTubeId(raw) {
+  if (!isYouTubeUrl(raw)) return '';
+  const url = new URL(raw);
+  const host = url.hostname.replace(/^www\.|^m\./, '');
+  const id = host === 'youtu.be' ? url.pathname.slice(1).split('/')[0] : url.pathname === '/watch' ? url.searchParams.get('v') : url.pathname.split('/')[2];
+  return /^[\w-]{6,20}$/.test(id || '') ? id : '';
+}
+
 const clean = (value, max) => String(value || '').replace(/\s+/g, ' ').trim().slice(0, max);
 
 function blobToDataUrl(blob) {
@@ -27,7 +35,7 @@ function blobToDataUrl(blob) {
   });
 }
 
-async function fetchThumbnail(rawUrl, fetchImpl, signal) {
+async function fetchImage(rawUrl, fetchImpl, signal) {
   try {
     const url = new URL(rawUrl);
     if (url.protocol !== 'https:' || url.hostname !== THUMBNAIL_HOST) return '';
@@ -37,6 +45,16 @@ async function fetchThumbnail(rawUrl, fetchImpl, signal) {
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(blob.type) || blob.size > MAX_THUMBNAIL_BYTES) return '';
     return await blobToDataUrl(blob);
   } catch { return ''; }
+}
+
+// Primero la miniatura 16:9 sin barras negras; si no existe o pesa mucho, la que informa YouTube.
+async function fetchThumbnail(videoId, oembedUrl, fetchImpl, signal) {
+  const candidates = [videoId && `https://${THUMBNAIL_HOST}/vi/${videoId}/maxresdefault.jpg`, oembedUrl].filter(Boolean);
+  for (const candidate of candidates) {
+    const image = await fetchImage(candidate, fetchImpl, signal);
+    if (image) return image;
+  }
+  return '';
 }
 
 // Devuelve { title, channel, thumbnail } o lanza un Error con un mensaje para mostrar.
@@ -54,6 +72,6 @@ export async function fetchVideoMeta(rawUrl, { fetchImpl = (...args) => window.f
   return {
     title: clean(json.title, 100),
     channel: clean(json.author_name, 100),
-    thumbnail: await fetchThumbnail(json.thumbnail_url, fetchImpl, signal),
+    thumbnail: await fetchThumbnail(youTubeId(rawUrl), json.thumbnail_url, fetchImpl, signal),
   };
 }

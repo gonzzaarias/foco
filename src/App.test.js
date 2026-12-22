@@ -802,7 +802,7 @@ test('Videos abre un detalle con canal y guarda el comentario en Markdown mientr
   await renderApp(); await openVideos();
   fireEvent.click(screen.getByRole('button', { name: /Todos los videos/ }));
   expect(screen.getByText('Khan Academy')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Clase de química' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Clase de química' }));
   expect(screen.getByRole('heading', { level: 2, name: /Clase de química/ })).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('Canal'), { target: { value: 'Academia' } });
   fireEvent.change(screen.getByLabelText('Comentario (Markdown)'), { target: { value: '# Resumen\n- **Útil**' } });
@@ -815,7 +815,7 @@ test('Videos pasa al video siguiente y anterior desde el detalle sin perder lo e
   withVideos([videoItem(), videoItem({ id: 'video-2', title: 'Clase de física' })]);
   await renderApp(); await openVideos();
   fireEvent.click(screen.getByRole('button', { name: /Todos los videos/ }));
-  fireEvent.click(screen.getByRole('button', { name: 'Clase de química' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Clase de química' }));
   expect(screen.getByText('1 de 2')).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('Comentario (Markdown)'), { target: { value: 'Repasar' } });
   fireEvent.click(screen.getByRole('button', { name: /Siguiente/ }));
@@ -831,10 +831,82 @@ test('Videos inserta una marca de tiempo en el comentario', async () => {
   withVideos([videoItem({ note: 'Idea' })]);
   await renderApp(); await openVideos();
   fireEvent.click(screen.getByRole('button', { name: /Todos los videos/ }));
-  fireEvent.click(screen.getByRole('button', { name: 'Clase de química' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Clase de química' }));
   fireEvent.click(screen.getByRole('button', { name: '+ Insertar tiempo' }));
   expect(screen.getByLabelText('Comentario (Markdown)')).toHaveValue('Idea\n[00:00] ');
 });
+
+const youTubeMessage = (frame, info) => act(() => { window.dispatchEvent(new MessageEvent('message', { data: JSON.stringify({ event: 'infoDelivery', info }), origin: 'https://www.youtube-nocookie.com', source: frame.contentWindow })); });
+
+test('Tramo Web muestra la línea de tiempo con la duración que informa el reproductor y marca el tiempo en el comentario', async () => {
+  window.nexo.isWeb = true;
+  withVideos([videoItem({ url: 'https://www.youtube.com/watch?v=abcdefg1234', note: 'Idea' })]);
+  await renderApp(); await openVideos();
+  fireEvent.click(screen.getByRole('button', { name: /Todos los videos/ }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Clase de química' }));
+  const frame = screen.getByTitle('Reproductor de YouTube');
+  expect(frame).toHaveAttribute('src', expect.stringContaining('https://www.youtube-nocookie.com/embed/abcdefg1234?enablejsapi=1'));
+  expect(screen.getByText('Buscando la duración del video…')).toBeInTheDocument();
+  youTubeMessage(frame, { duration: 1122.4, currentTime: 0, playerState: 5 });
+  expect(await screen.findByText('00:00 / 18:42')).toBeInTheDocument();
+  await waitFor(() => expect(lastSaved().videos).toEqual([expect.objectContaining({ id: 'video-1', duration: 1122 })]));
+  const slider = screen.getByRole('slider', { name: 'Posición en el video' });
+  fireEvent.keyDown(slider, { key: 'ArrowRight' });
+  fireEvent.keyDown(slider, { key: 'ArrowRight' });
+  expect(screen.getByText('00:10 / 18:42')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: '+ Marcar acá' }));
+  expect(screen.getByLabelText('Comentario (Markdown)')).toHaveValue('Idea\n[00:10] ');
+  expect(screen.getByRole('button', { name: 'Ir a 00:10' })).toBeInTheDocument();
+}, 30000);
+
+test('El reproductor ignora mensajes que no vienen de YouTube', async () => {
+  window.nexo.isWeb = true;
+  withVideos([videoItem({ url: 'https://www.youtube.com/watch?v=abcdefg1234' })]);
+  await renderApp(); await openVideos();
+  fireEvent.click(screen.getByRole('button', { name: /Todos los videos/ }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Clase de química' }));
+  const frame = screen.getByTitle('Reproductor de YouTube');
+  act(() => { window.dispatchEvent(new MessageEvent('message', { data: JSON.stringify({ info: { duration: 999 } }), origin: 'https://evil.example', source: frame.contentWindow })); });
+  expect(screen.getByText('Buscando la duración del video…')).toBeInTheDocument();
+}, 30000);
+
+test('Si YouTube no deja incrustar el video, avisa y ofrece abrirlo afuera', async () => {
+  window.nexo.isWeb = true;
+  withVideos([videoItem({ url: 'https://www.youtube.com/watch?v=abcdefg1234' })]);
+  await renderApp(); await openVideos();
+  fireEvent.click(screen.getByRole('button', { name: /Todos los videos/ }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Clase de química' }));
+  const frame = screen.getByTitle('Reproductor de YouTube');
+  act(() => { window.dispatchEvent(new MessageEvent('message', { data: JSON.stringify({ event: 'onError', info: 150 }), origin: 'https://www.youtube-nocookie.com', source: frame.contentWindow })); });
+  expect(await screen.findByText(/no se puede reproducir acá/)).toBeInTheDocument();
+  expect(screen.queryByTitle('Reproductor de YouTube')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Abrir video' })).toBeInTheDocument();
+}, 30000);
+
+test('Al estar listo el reproductor, arranca en silencio para averiguar la duración y lo frena al conocerla', async () => {
+  window.nexo.isWeb = true;
+  withVideos([videoItem({ url: 'https://www.youtube.com/watch?v=abcdefg1234' })]);
+  await renderApp(); await openVideos();
+  fireEvent.click(screen.getByRole('button', { name: /Todos los videos/ }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Clase de química' }));
+  const frame = screen.getByTitle('Reproductor de YouTube');
+  const sent = [];
+  frame.contentWindow.postMessage = message => sent.push(JSON.parse(message));
+  act(() => { window.dispatchEvent(new MessageEvent('message', { data: JSON.stringify({ event: 'onReady', info: null }), origin: 'https://www.youtube-nocookie.com', source: frame.contentWindow })); });
+  expect(sent.filter(item => item.event === 'command').map(item => item.func)).toEqual(['mute', 'playVideo']);
+  youTubeMessage(frame, { duration: 19, currentTime: 0.4 });
+  expect(await screen.findByText('00:00 / 00:19')).toBeInTheDocument();
+  expect(sent.filter(item => item.event === 'command').map(item => item.func)).toEqual(['mute', 'playVideo', 'pauseVideo', 'seekTo', 'unMute']);
+}, 30000);
+
+test('Tramo de escritorio no carga el reproductor ni muestra la línea de tiempo', async () => {
+  withVideos([videoItem({ url: 'https://www.youtube.com/watch?v=abcdefg1234' })]);
+  await renderApp(); await openVideos();
+  fireEvent.click(screen.getByRole('button', { name: /Todos los videos/ }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Clase de química' }));
+  expect(screen.queryByTitle('Reproductor de YouTube')).not.toBeInTheDocument();
+  expect(screen.queryByRole('slider')).not.toBeInTheDocument();
+}, 30000);
 
 test('Tramo Web completa título, canal y miniatura al pegar un enlace de YouTube', async () => {
   window.nexo.isWeb = true;
