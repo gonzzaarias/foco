@@ -32,7 +32,7 @@ app.on('browser-window-created', (_event, win) => {
           videoFolders: [{ id: 'f1', name: 'Clases' }, { id: 'f2', name: 'Para descansar' }],
           videos: [{ id: 'v1', title: 'Introducción a SQL', url: 'https://example.com/a', folderId: 'f1' }, { id: 'v2', title: 'Respiración guiada', url: 'https://example.com/b', folderId: 'f2' }] });
         localStorage.setItem('foco-welcome-seen', 'yes');
-        localStorage.setItem('foco-whatsnew-seen-version', '1.9.0');
+        localStorage.setItem('foco-whatsnew-seen-version', '1.10.0');
         localStorage.setItem('foco-intro-last-seen-date', today);
       })()`);
       for (const theme of THEMES) {

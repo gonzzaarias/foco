@@ -50,7 +50,7 @@ app.on('browser-window-created', (_event, win) => {
           tasks: [{ id: 't1', title: 'Entregar el trabajo', projectId: '', date: today, done: false, priority: 'high' }, { id: 't3', title: 'Responder mails', projectId: '', date: today, done: true, priority: 'low' }],
           ideas: [{ id: 'i1', text: 'Una idea suelta', color: 'sage' }],
           videoFolders: [{ id: 'f1', name: 'Clases' }], videos: [{ id: 'v1', title: 'Introducción a SQL', url: 'https://example.com/a', folderId: 'f1' }] });
-        localStorage.setItem('foco-welcome-seen', 'yes'); localStorage.setItem('foco-whatsnew-seen-version', '1.9.0'); localStorage.setItem('foco-intro-last-seen-date', today);
+        localStorage.setItem('foco-welcome-seen', 'yes'); localStorage.setItem('foco-whatsnew-seen-version', '1.10.0'); localStorage.setItem('foco-intro-last-seen-date', today);
       })()`);
       const summary = {};
       for (const theme of THEMES) {

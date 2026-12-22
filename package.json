@@ -1,7 +1,7 @@
 {
   "name": "foco-offline",
   "productName": "Tramo",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "description": "Tramo: organizador personal de escritorio sin conexión",
   "author": "Tramo",
   "private": true,
@@ -53,7 +53,7 @@
     "productName": "Tramo",
     "asar": true,
     "directories": {
-      "output": "release-v1.9.0"
+      "output": "release-v1.10.0"
     },
     "files": [
       "build/**/*",

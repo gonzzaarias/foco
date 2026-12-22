@@ -108,7 +108,7 @@ describe('en la app', () => {
   test('se puede repetir desde Configuración', async () => {
     localStorage.setItem('foco-welcome-seen', 'yes');
     localStorage.setItem('tramo-tour-seen', 'yes');
-    localStorage.setItem('foco-whatsnew-seen-version', '1.9.0');
+    localStorage.setItem('foco-whatsnew-seen-version', '1.10.0');
     localStorage.setItem('foco-intro-last-seen-date', (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })());
     window.nexo = { readWorkspace: jest.fn(() => ({ data: saved, error: '', readOnly: false })), saveWorkspace: jest.fn(() => ({ ok: true })) };
     await act(async () => { render(<App />); });

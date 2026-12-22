@@ -14,7 +14,7 @@ beforeEach(() => {
   localStorage.clear();
   localStorage.setItem('foco-intro-last-seen-date', localToday());
   localStorage.setItem('foco-welcome-seen', 'yes');
-  localStorage.setItem('foco-whatsnew-seen-version', '1.9.0');
+  localStorage.setItem('foco-whatsnew-seen-version', '1.10.0');
   window.nexo = { readWorkspace: jest.fn(() => ({ data: empty(), error: '', readOnly: false })), saveWorkspace: jest.fn(() => ({ ok: true })) };
   Object.defineProperty(window, 'crypto', { configurable: true, value: { randomUUID: () => 'test-task-id' } });
 });
